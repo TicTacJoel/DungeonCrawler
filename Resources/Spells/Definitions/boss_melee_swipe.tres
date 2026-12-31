@@ -6,6 +6,11 @@
 [ext_resource type="Script" uid="uid://dusippcbrg8vp" path="res://Scripts/Spells/Effects/effect_damage.gd" id="4"]
 [ext_resource type="Script" uid="uid://dvyo0kpf50p80" path="res://Scripts/Spells/Effects/effect_knockback.gd" id="5"]
 [ext_resource type="Script" uid="uid://dk1pt5ymnksah" path="res://Scripts/Spells/SpellEffect.gd" id="6"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellCosmetics.gd" id="fx_cos"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Spells/Icons/icon_boss_melee_swipe.png" id="fx_icon"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/cast_swipe.wav" id="fx_cast_sfx"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/impact_swipe.wav" id="fx_impact_sfx"]
+[ext_resource type="Resource" path="res://Resources/Spells/FX/fx_slash.tres" id="fx_impact_fx"]
 
 [sub_resource type="Resource" id="DeliveryInstant_1"]
 script = ExtResource("2")
@@ -24,11 +29,23 @@ radius = 70.0
 angle_degrees = 100.0
 affects_group = "player"
 
+[sub_resource type="Resource" id="SpellCosmetics_fx"]
+script = ExtResource("fx_cos")
+color = Color(1.0, 0.3, 0.25, 1)
+cast_sfx = ExtResource("fx_cast_sfx")
+impact_sfx = ExtResource("fx_impact_sfx")
+impact_fx = ExtResource("fx_impact_fx")
+impact_fx_scale = 2.0
+show_area = true
+
 [resource]
 script = ExtResource("1")
 spell_name = "Boss Melee Swipe"
+description = "A wide claw swipe that knocks targets back."
 cooldown = 2.5
 cast_range = 60.0
 delivery = SubResource("DeliveryInstant_1")
 shape = SubResource("ShapeCone_1")
 effects = Array[ExtResource("6")]([SubResource("EffectDamage_1"), SubResource("EffectKnockback_1")])
+icon = ExtResource("fx_icon")
+cosmetics = SubResource("SpellCosmetics_fx")

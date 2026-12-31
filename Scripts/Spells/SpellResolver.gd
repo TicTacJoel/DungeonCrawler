@@ -13,7 +13,7 @@ static func resolve_at(caster: Node2D, spell: SpellData, point: Vector2, forward
 		_debug_flash(caster, spell.shape, point, forward)
 
 	if spell.cosmetics:
-		spell.cosmetics.play_impact(caster, point)
+		spell.cosmetics.play_impact(caster, point, forward, spell.shape)
 
 #------------------------------------------------------------------------------|
 ## With Debug > Visible Collision Shapes on, briefly draws every resolved

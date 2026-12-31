@@ -1,29 +1,62 @@
 [gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://coeyw3j4jovrj"]
 
-[ext_resource type="Script" uid="uid://gp5wspn3d6so" path="res://Resources/Data/SpellData.gd" id="1"]
-[ext_resource type="PackedScene" uid="uid://dsmwsa3ee8k05" path="res://Scenes/Attacks/projectile.tscn" id="1_q24i4"]
-[ext_resource type="Resource" path="res://Resources/Spells/Targeting/target_mouse.tres" id="2"]
-[ext_resource type="Script" uid="uid://b62bky5auamso" path="res://Scripts/Spells/Delivery/delivery_projectile.gd" id="3"]
-[ext_resource type="Script" uid="uid://dk1pt5ymnksah" path="res://Scripts/Spells/SpellEffect.gd" id="3_cdfee"]
-[ext_resource type="Script" uid="uid://dn3v7fud5t3om" path="res://Scripts/Spells/Shapes/shape_point.gd" id="4"]
-[ext_resource type="Script" uid="uid://dusippcbrg8vp" path="res://Scripts/Spells/Effects/effect_damage.gd" id="5"]
+[ext_resource type="Script" path="res://Resources/Data/SpellData.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellEffect.gd" id="effect_base"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellCosmetics.gd" id="cosmetics"]
+[ext_resource type="Script" path="res://Scripts/Spells/Delivery/delivery_instant.gd" id="instant"]
+[ext_resource type="Script" path="res://Scripts/Spells/Shapes/shape_cone.gd" id="cone"]
+[ext_resource type="Script" path="res://Scripts/Spells/Effects/effect_damage.gd" id="damage"]
+[ext_resource type="Resource" path="res://Resources/Spells/Targeting/target_mouse.tres" id="mouse"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Spells/Icons/icon_poison_strike.png" id="icon_poison_strike"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/cast_throw.wav" id="sfx_cast_throw"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/impact_poison.wav" id="sfx_impact_poison"]
+[ext_resource type="Resource" path="res://Resources/Spells/FX/fx_slash.tres" id="fx_slash"]
+[ext_resource type="Script" path="res://Scripts/Spells/Effects/effect_status.gd" id="status"]
+[ext_resource type="Script" path="res://Scripts/Spells/Status/StatusPoison.gd" id="poison"]
+[ext_resource type="Resource" path="res://Resources/Spells/FX/fx_splash.tres" id="fx_splash"]
 
-[sub_resource type="Resource" id="DeliveryProjectile_1"]
-script = ExtResource("3")
-speed = 150.0
+[sub_resource type="Resource" id="Delivery"]
+script = ExtResource("instant")
 
-[sub_resource type="Resource" id="EffectDamage_1"]
-script = ExtResource("5")
-amount = 12.0
+[sub_resource type="Resource" id="Shape"]
+script = ExtResource("cone")
+radius = 36.0
+angle_degrees = 70.0
 
-[sub_resource type="Resource" id="ShapePoint_1"]
-script = ExtResource("4")
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("damage")
+amount = 8.0
+
+[sub_resource type="Resource" id="PoisonStatus"]
+script = ExtResource("poison")
+duration = 5.0
+tick_interval = 1.0
+damage_per_tick = 4.0
+color = Color(0.45, 0.9, 0.25, 1)
+tick_fx = ExtResource("fx_splash")
+
+[sub_resource type="Resource" id="Poison"]
+script = ExtResource("status")
+status = SubResource("PoisonStatus")
+
+[sub_resource type="Resource" id="Cosmetics"]
+script = ExtResource("cosmetics")
+color = Color(0.45, 0.9, 0.25, 1)
+cast_sfx = ExtResource("sfx_cast_throw")
+impact_sfx = ExtResource("sfx_impact_poison")
+impact_fx = ExtResource("fx_slash")
+impact_fx_forward_offset = 14.0
+impact_fx_offset = Vector2(0, -8)
 
 [resource]
-script = ExtResource("1")
+script = ExtResource("data")
 spell_name = "Poison Strike"
-cooldown = 2.0
-targeting = ExtResource("2")
-delivery = SubResource("DeliveryProjectile_1")
-shape = SubResource("ShapePoint_1")
-effects = Array[ExtResource("3_cdfee")]([SubResource("EffectDamage_1")])
+description = "Stabs enemies in front of you and poisons them, dealing damage over time."
+icon = ExtResource("icon_poison_strike")
+cooldown = 3.0
+cast_range = 60.0
+targeting = ExtResource("mouse")
+delivery = SubResource("Delivery")
+shape = SubResource("Shape")
+effects = Array[ExtResource("effect_base")]([SubResource("Damage"), SubResource("Poison")])
+cosmetics = SubResource("Cosmetics")

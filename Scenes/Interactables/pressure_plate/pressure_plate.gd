@@ -43,10 +43,13 @@ func _on_area_2d_area_entered(area):
 		update_plate_state()
 
 
-func _on_area_2d_area_exited(_area):
+func _on_area_2d_area_exited(area):
 	if multiplayer.multiplayer_peer == null:
 		return
 	if not multiplayer.is_server():
+		return
+	# Only pushables are counted on enter, so only they may count down.
+	if not area.is_in_group("Pushable"):
 		return
 	bodies_on_plate -= 1
 	update_plate_state()

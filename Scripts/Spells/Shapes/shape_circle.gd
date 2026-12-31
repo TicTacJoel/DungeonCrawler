@@ -11,7 +11,8 @@ func get_targets(caster: Node2D, origin: Vector2, _forward: Vector2) -> Array[No
 	for node in caster.get_tree().get_nodes_in_group(affects_group):
 		if node == caster or not node is Node2D:
 			continue
-		if origin.distance_to(node.global_position) <= radius:
+		# Hits if any part of the body (Hurtbox) is inside the circle.
+		if origin.distance_to(Hurtbox.closest_point_on(node, origin)) <= radius:
 			results.append(node)
 	return results
 

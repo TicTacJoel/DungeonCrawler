@@ -8,7 +8,7 @@
 script = ExtResource("1")
 monster_name = "Spitter"
 ai_type = 1
-base_health = 18.0
+base_health = 32.0
 base_damage = 8.0
 base_movement_speed = 90.0
 base_experience = 3

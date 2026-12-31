@@ -14,6 +14,8 @@ var finished_players = 0
 func _on_area_2d_area_entered(area):
 	if not multiplayer.is_server():
 		return
+	if area is Hurtbox: # enemies share the key's layer; only the key opens the door
+		return
 	if is_open:
 		return
 	is_open = true

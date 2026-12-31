@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://c3b7v7ujear6f" path="res://Assets/Sprites/characters/druid/Player Druid-Sheet.png" id="4_qjkh3"]
 [ext_resource type="Texture2D" uid="uid://d3vqjwlditmwr" path="res://Assets/Sprites/Light/light.png" id="6_g6k8r"]
 [ext_resource type="PackedScene" uid="uid://bed1jts5oel8x" path="res://Scenes/Actors/player/player_finder.tscn" id="69_5jht7"]
+[ext_resource type="Script" path="res://Scripts/Actors/hurtbox.gd" id="hurtbox_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_8w43k"]
 size = Vector2(6, 12)
@@ -84,12 +85,21 @@ properties/2/replication_mode = 1
 properties/3/path = NodePath(".:current_health")
 properties/3/spawn = true
 properties/3/replication_mode = 2
+properties/4/path = NodePath(".:is_downed")
+properties/4/spawn = true
+properties/4/replication_mode = 2
+properties/5/path = NodePath(".:revive_progress")
+properties/5/spawn = true
+properties/5/replication_mode = 2
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_g6k8r"]
 radius = 7.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_issrm"]
 size = Vector2(14, 25)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(12, 24)
 
 [node name="Player" type="CharacterBody2D" unique_id=2072773945 node_paths=PackedStringArray("player_finder") groups=["player"]]
 z_index = 10
@@ -162,6 +172,17 @@ monitoring = false
 position = Vector2(18, -12.5)
 shape = SubResource("RectangleShape2D_issrm")
 debug_color = Color(0.9783394, 0, 0.40073687, 0.41960785)
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("hurtbox_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -12)
+shape = SubResource("RectangleShape2D_hurtbox")
+debug_color = Color(1, 0.55, 0, 0.35)
 
 [connection signal="area_entered" from="Sprite2D/InteractionHandler" to="." method="_on_interaction_handler_area_entered"]
 [connection signal="area_exited" from="Sprite2D/InteractionHandler" to="." method="_on_interaction_handler_area_exited"]

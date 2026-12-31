@@ -41,7 +41,7 @@ Non-autoload globals: `Constants` (`Scripts/Utils/contants.gd` — scene/skin/ic
 | `Scenes/World/dungeon_generator.gd` | Node2D | Procedural dungeon (see below) |
 | `Scenes/World/Rooms/room.gd` | Node2D (`Room`) | Room base: `open_side()` carves a doorway, spawn point getters |
 | `Scenes/World/Rooms/stairs_exit.gd` | Area2D | Exit stairs: activates when ≥ n-1 players stand in it (server) |
-| `Scenes/Actors/enemies/regular/enemy.gd` | CharacterBody2D (`Enemy`) | Chase AI, take_damage, die |
+| `Scenes/Actors/enemies/regular/enemy.gd` | CharacterBody2D (`Enemy`) | Chase AI, `try_attack()` casts `monster_data.spells[0]` in range + line of sight (melee and ranged), faces its target, take_damage, die |
 | `Scenes/Actors/enemies/ranged/ranged_caster.gd` | Enemy | Keeps distance, casts `monster_data.spells[0]` |
 | `Scenes/Actors/enemies/boss/boss.gd` | CharacterBody2D (`Boss`) | State machine (chase → telegraph → attack → recover), health bar, drops loot box |
 | `Scenes/Attacks/projectile.gd` / `spell_area.gd` | Area2D | Runtime nodes created by spell deliveries |
@@ -53,11 +53,17 @@ Non-autoload globals: `Constants` (`Scripts/Utils/contants.gd` — scene/skin/ic
 - **Targeting** (`Targeting/`): mouse, facing, self, closest enemy, closest ally
 - **Delivery** (`Delivery/`): instant, projectile, placed, aura — `delivery.execute(caster, spell, origin, target_point)`
 - **Shape** (`Shapes/`): point, circle, cone, line — finds targets by group (`affects_group`)
-- **Effects** (`Effects/`): damage, heal, knockback, status, teleport
-- **Cosmetics** (`SpellCosmetics.gd`): cast/impact animation and FX
+- **Effects** (`Effects/`): damage, heal, knockback, status, teleport. `EffectDamage` scales by the caster's `damage_multiplier` if it has one
+- **Status** (`Status/`): `EffectStatus` applies a `StatusEffect` (`StatusDamageOverTime` → `StatusPoison` / `StatusBurn`, `StatusChill` slow, `StatusStealth`) to the target's `StatusHolder` child (created on demand). The holder owns the sprite's `self_modulate` (product of all `get_tint()`), and movement code multiplies speed by `StatusHolder.speed_multiplier()`. Statuses run on every peer; damage still counts only where `take_damage` is authoritative. Enemies/boss pick targets via `Perception.pick_target()` (line of sight through Environment, stealth ignored, 1s memory after losing sight). Casting a spell with `SpellData.breaks_stealth` ends stealth and gets the ambush multiplier (`player.gd rpc_cast_spell`)
+- **Cosmetics** (`SpellCosmetics.gd`): one `color` tints everything; cast / travel / impact `SpellFXSheet`s (`Resources/Spells/FX/`), cast/impact SFX, impact sparks, `show_area` (splash-range flash via `SpellAreaFlash`)
+
+**Spell art pipeline**: `tools/spell_fx_gen/generate_spell_assets.py` (pure-stdlib Python) generates FX sheets (`Assets/Sprites/Spells/FX/`, grayscale), icons (`Assets/Sprites/Spells/Icons/`, 32×32 baked color, shown 2× on the spell bar) and SFX (`Assets/Audio/SFX/Spells/`). FX sheets use only 5 gray levels; `Scenes/Attacks/spell_fx.gdshader` maps them to a ramp built from the spell color (`SpellFX.material_for()` caches one material per color). Edit the script and re-run to change art.
 
 `SpellResolver.resolve_at()` runs shape → effects → impact cosmetics and is shared by all deliveries. Enemies and bosses use the same pipeline.
 
+- Actors have a body-sized `Hurtbox` child (`Scripts/Actors/hurtbox.gd`, Area2D on the actor's layer). Shapes measure to `Hurtbox.closest_point_on()`, projectiles hit it via `area_entered`, projectiles spawn from the caster's own `CollisionShape2D` center (physics keeps it out of walls), and it's the eye/target point for line of sight. Actors without one fall back to `global_position` (feet).
+- Monster detection radius comes from `MonsterData.detection_radius` (`MonsterData.apply_detection_radius()`); `PlayerDetectArea` is mask-only (layer 0).
+- Spell bar tooltips: `SpellTooltip` (`Scenes/UI/SpellBar/spell_tooltip.gd`) from `SpellData.description` + `get_tooltip_stats()` (16px = 1 m). Shown by `SpellBar._update_tooltip()` via a per-frame rect test (not Godot's tooltip system).
 - Shapes are geometry queries against groups, **not** physics bodies. `SpellShape.get_outline()` provides a polygon; `ShapeTelegraph` (`Scenes/Attacks/shape_telegraph.gd`) draws it. With *Debug → Visible Collision Shapes* on, every resolved shape briefly flashes yellow.
 - `is_caster_anchored()` (cone, line): instant deliveries resolve these at the caster and use the aim only as direction.
 - Projectiles stop at walls (Environment layer) unless `DeliveryProjectile.passes_through_walls`.
@@ -82,6 +88,7 @@ Room scenes (`Scenes/World/Rooms/room_entrance|general|exit.tscn`) are 320×192 
 - **Class data**: RPC (`sync_class`, `sync_class_to_remote`); lobby syncs via `sync_player_class`
 - **Dungeon layout**: seed RPC, deterministic local generation
 - **Enemies / boss**: server-authoritative. Every peer instances them at identical paths (deterministic generation); only the server runs AI, movement, `take_damage` and death. MultiplayerSynchronizer replicates `sync_position` (clients interpolate), `health` and `Sprite2D:flip_h`. Attacks (`rpc_cast_spell`, `rpc_begin_telegraph` / `rpc_execute_attack`), hit flashes and deaths (`rpc_die`) are RPC'd call_local
+- **Downed / revive**: at 0 HP the owner sets `is_downed` (replicated, setter applies visuals on every peer): no movement/casting/damage, enemies ignore them (`Perception.is_targetable`). An ally within `REVIVE_RANGE` fills `revive_progress` (replicated, `ReviveBar` draws it) for `REVIVE_TIME` → revive at 30% HP. Stairs count only standing players. All players downed → `level.party_wiped(player_count)` (server; solo = "Game over", no revive bar) → menu `show_party_wiped` → `return_to_lobby` after 3s. A new level respawns everyone at full HP
 - **Player health**: owner-authoritative. `take_damage`/`heal` only apply on the player's own peer (hits resolve on every peer, but only the owner sees the true position); `current_health` is replicated
 - **Spell nodes** (projectiles, areas, FX) are parented to the caster's level (`SpellDelivery.world_of()`, group `level`), not the lobby `current_scene`
 - **Interactable state** (door, bridge, pressure plate, chest, key_door): MultiplayerSynchronizer on `is_open` / `is_locked` / `locked_open` / `is_down`
@@ -96,10 +103,10 @@ Room scenes (`Scenes/World/Rooms/room_entrance|general|exit.tscn`) are 320×192 
 ## Classes
 | Class | HP | Speed | Spells | Status |
 |-------|-----|-------|--------|--------|
-| Druid | 100 | 200 | Placeholder (Fireball, Frostbolt, Arcane Explosion, Blink) | Active |
-| Mage | 80 | 200 | Fireball, Frostbolt, Arcane Explosion, Blink | Active |
-| Necromancer | 80 | 200 | Placeholder (same as Mage) | Active |
-| Rogue | 90 | 250 | Backstab, Poison Strike, Fan of Knives, Stealth | Active |
+| Druid | 100 | 125 | Placeholder (Fireball, Frostbolt, Arcane Explosion, Blink) | Active |
+| Mage | 80 | 125 | Fireball (burn), Frostbolt (chill), Arcane Explosion, Blink | Active |
+| Necromancer | 80 | 125 | Placeholder (same as Mage) | Active |
+| Rogue | 90 | 145 | Slash, Poison Strike (DoT), Fan of Knives (spin around self), Stealth (ambush ×2) — all melee | Active |
 | Hunter | — | — | — | Disabled |
 | Priest | — | — | — | Disabled |
 | Warrior | — | — | — | Disabled |
@@ -107,7 +114,7 @@ Room scenes (`Scenes/World/Rooms/room_entrance|general|exit.tscn`) are 320×192 
 ## Enemies
 | Scene | Script | Notes |
 |-------|--------|-------|
-| `goblin_spear.tscn` | enemy.gd | Melee chaser, `goblin_spear_data.tres` |
+| `goblin_spear.tscn` | enemy.gd | Melee chaser, stabs with `enemy_spear_stab`, `goblin_spear_data.tres` |
 | `spitter.tscn` | ranged_caster.gd | Ranged, casts `enemy_arcane_bolt`, `spitter_data.tres` |
 | `boss.tscn` | boss.gd | `boss_data.tres`, attacks: melee swipe, ground slam |
 
@@ -131,8 +138,8 @@ main_menu.tscn → menu.tscn (lobby) → dungeon_level.tscn
 - Ally health bar panel (`player_frames.gd`) is work-in-progress
 - Druid and Necromancer use Mage's spells as placeholders
 - Enemies are not spawned via MultiplayerSpawner, so late joiners mid-level are not supported
-- Enemy detection areas (spitter 260, boss 220) ignore walls, so enemies can aggro from adjacent rooms
 - Room art is placeholder blockout (flat ColorRect floor, invisible walls); dungeon level has no lighting yet
 - `dungeon_level` does not increase when descending — every new dungeon is level 1
 - `spawn_loot_box` is emitted by the boss but nothing listens yet
 - No stat progression / XP system yet (enemies have `experience` but nothing consumes it)
+- `backstab.tres` (melee) is not in any class kit; projectiles fired from stealth don't get the ambush bonus

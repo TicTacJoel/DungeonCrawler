@@ -15,8 +15,8 @@ func get_targets(caster: Node2D, origin: Vector2, forward: Vector2) -> Array[Nod
 	for node in caster.get_tree().get_nodes_in_group(affects_group):
 		if node == caster or not node is Node2D:
 			continue
-		var closest_point := Geometry2D.get_closest_point_to_segment(node.global_position, origin, end_point)
-		if closest_point.distance_to(node.global_position) <= width * 0.5:
+		var on_line := Geometry2D.get_closest_point_to_segment(Hurtbox.center_of(node), origin, end_point)
+		if on_line.distance_to(Hurtbox.closest_point_on(node, on_line)) <= width * 0.5:
 			results.append(node)
 	return results
 

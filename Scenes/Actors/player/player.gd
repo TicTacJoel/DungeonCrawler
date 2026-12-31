@@ -11,7 +11,28 @@ extends CharacterBody2D
 # Class data
 var player_class_data: ClassData
 var current_health: float
+## Scales outgoing spell damage (EffectDamage). Raised briefly for ambushes.
+var damage_multiplier: float = 1.0
 var max_health: float
+
+# Downed / revive
+const REVIVE_TIME := 3.0            ## seconds an ally must stand next to you
+const REVIVE_RANGE := 28.0          ## how close that ally must be
+const REVIVE_HEALTH_FRACTION := 0.3 ## health you get back
+const DOWNED_TINT := Color(0.55, 0.55, 0.62)
+const SPRITE_POSITION := Vector2(0, -16)
+const DOWNED_SPRITE_POSITION := Vector2(0, -8)
+## At 0 HP the player is downed instead of dead: can't move or cast, takes
+## no damage and enemies ignore them, until an ally revives them. Owner-
+## authoritative like health, replicated by the MultiplayerSynchronizer.
+@export var is_downed: bool = false:
+	set(value):
+		if is_downed == value:
+			return
+		is_downed = value
+		_apply_downed_state()
+## 0..1 while an ally is reviving this player (replicated for the revive bar).
+@export var revive_progress: float = 0.0
 var spells: Array[SpellData] = []
 var knockback_strength: float = 10.0
 
@@ -64,6 +85,11 @@ func _enter_tree():
 #------------------------------------------------------------------------------|
 func _ready() -> void:
 	print("Player ", owner_id, " _ready() called")
+
+	var revive_bar := ReviveBar.new()
+	revive_bar.name = "ReviveBar"
+	add_child(revive_bar)
+	_apply_downed_state()
 	
 	# Wait a frame to ensure everything is initialized
 	await get_tree().process_frame
@@ -132,7 +158,13 @@ func _physics_process(_delta) -> void:
 	
 	#if Input.is_action_just_pressed("interact"):
 		#cast_spell(0) # Default first spell
-	
+
+	if is_downed:
+		velocity = Vector2.ZERO
+		target_position = global_position
+		_process_revive(_delta)
+		return
+
 	input_move()
 	
 	target_position = global_position
@@ -194,7 +226,7 @@ func sync_class_to_remote(class_type: ClassData.ClassType):
 func input_move() -> void:
 	# Get speed and direction
 	direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = direction * movement_speed
+	velocity = direction * movement_speed * StatusHolder.speed_multiplier(self)
 	
 	# Play animation
 	if velocity.x != 0 or velocity.y != 0:
@@ -217,6 +249,8 @@ func input_move() -> void:
 
 #------------------------------------------------------------------------------|
 func cast_spell(spell_index: int):
+	if is_downed:
+		return
 	# Check if spell slot exists
 	if spell_index < 0 or spell_index >= spells.size():
 		return
@@ -239,9 +273,16 @@ func cast_spell(spell_index: int):
 @rpc("authority", "call_local")
 func rpc_cast_spell(spell_index: int, origin: Vector2, target_point: Vector2):
 	var spell = spells[spell_index]
+	# Attacking from stealth reveals you; that attack is an ambush.
+	var ambush: StatusEffect = StatusHolder.remove_status(self, &"stealth") if spell.breaks_stealth else null
+	if ambush is StatusStealth:
+		damage_multiplier = (ambush as StatusStealth).ambush_multiplier
 	if spell.cosmetics:
-		spell.cosmetics.play_cast(self)
+		spell.cosmetics.play_cast(self, target_point - origin)
 	spell.delivery.execute(self, spell, origin, target_point)
+	# Instant spells resolve inside execute(); projectiles fired from stealth
+	# land later and don't get the bonus.
+	damage_multiplier = 1.0
 
 #------------------------------------------------------------------------------|
 func handle_movement_state() -> void:
@@ -265,7 +306,7 @@ func handle_movement_state() -> void:
 ## the owning peer applies them: it sees the player's true position, so a
 ## dodge on your own screen is a dodge. current_health is then synced.
 func take_damage(amount: int) -> void:
-	if not is_multiplayer_authority():
+	if not is_multiplayer_authority() or is_downed:
 		return
 	current_health = max(0, current_health - amount)
 	PlayerManager.update_player_health(owner_id, current_health)
@@ -284,16 +325,60 @@ func take_damage(amount: int) -> void:
 
 #------------------------------------------------------------------------------|
 func heal(amount: float):
-	if not is_multiplayer_authority():
+	if not is_multiplayer_authority() or is_downed:
 		return
 	current_health = min(max_health, current_health + amount)
 	PlayerManager.update_player_health(owner_id, current_health)
 
 #------------------------------------------------------------------------------|
 func die() -> void:
-	print("Player died!")
-	
-	# TODO: implement respawn system
+	revive_progress = 0.0
+	is_downed = true
+
+#------------------------------------------------------------------------------|
+## Owner: an ally standing next to this downed player fills revive_progress;
+## it drains twice as fast while nobody is there.
+func _process_revive(delta: float) -> void:
+	var ally_near := false
+	for other in get_tree().get_nodes_in_group("player"):
+		if other != self and other is Node2D and not other.get("is_downed") \
+				and other.global_position.distance_to(global_position) <= REVIVE_RANGE:
+			ally_near = true
+			break
+	if ally_near:
+		revive_progress = minf(1.0, revive_progress + delta / REVIVE_TIME)
+	else:
+		revive_progress = maxf(0.0, revive_progress - 2.0 * delta / REVIVE_TIME)
+	if revive_progress >= 1.0:
+		revive()
+
+#------------------------------------------------------------------------------|
+## Owner: get back up with part of your health.
+func revive() -> void:
+	if not is_multiplayer_authority():
+		return
+	current_health = max_health * REVIVE_HEALTH_FRACTION
+	revive_progress = 0.0
+	is_downed = false
+	PlayerManager.update_player_health(owner_id, current_health)
+
+#------------------------------------------------------------------------------|
+## Runs on every peer when is_downed changes (setter / synchronizer).
+func _apply_downed_state() -> void:
+	if not sprite or not animated_sprite: # synced before _ready / @onready
+		return
+	if is_downed:
+		StatusHolder.remove_status(self, &"stealth")
+		velocity = Vector2.ZERO
+		sprite.rotation_degrees = 90.0
+		sprite.position = DOWNED_SPRITE_POSITION
+		sprite.modulate = DOWNED_TINT
+		animated_sprite.pause()
+	else:
+		sprite.rotation_degrees = 0.0
+		sprite.position = SPRITE_POSITION
+		sprite.modulate = Color.WHITE
+		animated_sprite.play()
 	
 	#animation_player.play("death")
 	#await get_tree().create_timer(1.0).timeout

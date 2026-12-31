@@ -60,3 +60,14 @@ func get_experience(level: int) -> int:
 #------------------------------------------------------------------------------|
 func get_movement_speed(_level: int) -> float:
 	return base_movement_speed
+
+#------------------------------------------------------------------------------|
+## Sizes the monster's PlayerDetectArea circle to `radius`. The shape is
+## duplicated first because scene sub-resources are shared by all instances.
+static func apply_detection_radius(monster: Node, radius: float) -> void:
+	var shape_node := monster.get_node_or_null("PlayerDetectArea/CollisionShape2D") as CollisionShape2D
+	if not shape_node or not shape_node.shape is CircleShape2D or radius <= 0.0:
+		return
+	var circle := shape_node.shape.duplicate() as CircleShape2D
+	circle.radius = radius
+	shape_node.shape = circle

@@ -33,12 +33,10 @@ func _ready() -> void:
 		spell_icon = TextureRect.new()
 		spell_icon.name = "Icon"
 		spell_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
-		spell_icon.offset_left = 4
-		spell_icon.offset_top = 4
-		spell_icon.offset_right = -4
-		spell_icon.offset_bottom = -4
-		spell_icon.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+		# 32x32 pixel-art icons shown at exactly 2x on the 64x64 button.
+		spell_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		spell_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		spell_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(spell_icon)
 	
 	if not cooldown_label:
@@ -97,7 +95,8 @@ func setup(spell: SpellData, hotkey: int):
 		
 		spell_icon.add_child(color_rect)
 	
-	tooltip_text = spell.spell_name + "\nCooldown: " + str(spell.cooldown) + "s"
+	# The hover panel is SpellTooltip, shown by the SpellBar (see spell_bar.gd).
+	tooltip_text = ""
 	
 	pressed.connect(_on_pressed)
 

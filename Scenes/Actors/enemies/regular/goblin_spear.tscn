@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://14mfumvoiyrs" path="res://Scenes/Actors/enemies/regular/enemy.gd" id="1_xtwiq"]
 [ext_resource type="Texture2D" uid="uid://ceevlrw5bbn60" path="res://Assets/Sprites/enemies/goblin_spear/Goblin_Spear_Sheet-Sheet.png" id="2_x3j2o"]
 [ext_resource type="Resource" path="res://Resources/Data/Monsters/goblin_spear_data.tres" id="3_monster"]
+[ext_resource type="Script" path="res://Scripts/Actors/hurtbox.gd" id="hurtbox_script"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_mpmsa"]
 radius = 5.0
@@ -22,6 +23,9 @@ properties/2/path = NodePath("Sprite2D:flip_h")
 properties/2/spawn = true
 properties/2/replication_mode = 2
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(16, 16)
+
 [node name="GoblinSpear" type="CharacterBody2D" unique_id=928791491 groups=["enemy"]]
 collision_layer = 8
 motion_mode = 1
@@ -39,7 +43,7 @@ position = Vector2(0, -4)
 shape = SubResource("CapsuleShape2D_mpmsa")
 
 [node name="PlayerDetectArea" type="Area2D" parent="." unique_id=1191326485]
-collision_layer = 8
+collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlayerDetectArea" unique_id=1242922810]
@@ -47,6 +51,17 @@ shape = SubResource("CircleShape2D_xtwiq")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=1281679583]
 replication_config = SubResource("SceneReplicationConfig_xtwiq")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("hurtbox_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(-2, -8)
+shape = SubResource("RectangleShape2D_hurtbox")
+debug_color = Color(1, 0.55, 0, 0.35)
 
 [connection signal="body_entered" from="PlayerDetectArea" to="." method="_on_player_detect_area_body_entered"]
 [connection signal="body_exited" from="PlayerDetectArea" to="." method="_on_player_detect_area_body_exited"]

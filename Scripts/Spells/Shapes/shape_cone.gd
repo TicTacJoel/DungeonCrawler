@@ -15,13 +15,16 @@ func get_targets(caster: Node2D, origin: Vector2, forward: Vector2) -> Array[Nod
 	for node in caster.get_tree().get_nodes_in_group(affects_group):
 		if node == caster or not node is Node2D:
 			continue
-		var to_node: Vector2 = node.global_position - origin
-		if to_node.length() > radius:
+		# Range is measured to the nearest part of the body (Hurtbox); the
+		# angle counts if either that point or the body's center is inside.
+		var to_body: Vector2 = Hurtbox.closest_point_on(node, origin) - origin
+		if to_body.length() > radius:
 			continue
-		if to_node.is_zero_approx():
+		var to_center: Vector2 = Hurtbox.center_of(node) - origin
+		if to_body.is_zero_approx() or to_center.is_zero_approx():
 			results.append(node)
 			continue
-		if absf(forward_dir.angle_to(to_node)) <= half_angle_rad:
+		if absf(forward_dir.angle_to(to_body)) <= half_angle_rad or absf(forward_dir.angle_to(to_center)) <= half_angle_rad:
 			results.append(node)
 	return results
 

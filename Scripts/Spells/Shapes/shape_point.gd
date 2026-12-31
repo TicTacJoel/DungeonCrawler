@@ -14,7 +14,7 @@ func get_targets(caster: Node2D, origin: Vector2, _forward: Vector2) -> Array[No
 	for node in caster.get_tree().get_nodes_in_group(affects_group):
 		if node == caster or not node is Node2D:
 			continue
-		var dist := origin.distance_to(node.global_position)
+		var dist := origin.distance_to(Hurtbox.closest_point_on(node, origin))
 		if dist <= closest_dist:
 			closest = node
 			closest_dist = dist

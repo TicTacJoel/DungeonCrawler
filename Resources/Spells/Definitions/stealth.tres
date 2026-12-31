@@ -1,23 +1,50 @@
 [gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://cu4e7apary2rn"]
 
-[ext_resource type="Script" uid="uid://gp5wspn3d6so" path="res://Resources/Data/SpellData.gd" id="1"]
-[ext_resource type="Resource" uid="uid://b3yumts86c28w" path="res://Resources/Spells/Targeting/target_self.tres" id="2"]
-[ext_resource type="Script" uid="uid://dk1pt5ymnksah" path="res://Scripts/Spells/SpellEffect.gd" id="2_207mp"]
-[ext_resource type="Script" uid="uid://gcjx5dv3jo2l" path="res://Scripts/Spells/Delivery/delivery_instant.gd" id="3"]
-[ext_resource type="Script" uid="uid://dn3v7fud5t3om" path="res://Scripts/Spells/Shapes/shape_point.gd" id="4"]
+[ext_resource type="Script" path="res://Resources/Data/SpellData.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellEffect.gd" id="effect_base"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellCosmetics.gd" id="cosmetics"]
+[ext_resource type="Script" path="res://Scripts/Spells/Delivery/delivery_instant.gd" id="instant"]
+[ext_resource type="Script" path="res://Scripts/Spells/Shapes/shape_point.gd" id="point"]
+[ext_resource type="Script" path="res://Scripts/Spells/Effects/effect_status.gd" id="status"]
+[ext_resource type="Script" path="res://Scripts/Spells/Status/StatusStealth.gd" id="stealth_status"]
+[ext_resource type="Resource" path="res://Resources/Spells/Targeting/target_self.tres" id="self"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Spells/Icons/icon_stealth.png" id="icon_stealth"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/cast_stealth.wav" id="sfx_cast_stealth"]
+[ext_resource type="Resource" path="res://Resources/Spells/FX/fx_puff.tres" id="fx_puff"]
 
-[sub_resource type="Resource" id="DeliveryInstant_1"]
-script = ExtResource("3")
+[sub_resource type="Resource" id="Delivery"]
+script = ExtResource("instant")
 
-[sub_resource type="Resource" id="ShapePoint_1"]
-script = ExtResource("4")
+[sub_resource type="Resource" id="Shape"]
+script = ExtResource("point")
 affects_group = "self"
 
+[sub_resource type="Resource" id="StealthStatus"]
+script = ExtResource("stealth_status")
+duration = 6.0
+ambush_multiplier = 2.0
+
+[sub_resource type="Resource" id="Stealth"]
+script = ExtResource("status")
+status = SubResource("StealthStatus")
+
+[sub_resource type="Resource" id="Cosmetics"]
+script = ExtResource("cosmetics")
+color = Color(0.55, 0.45, 0.85, 1)
+cast_sfx = ExtResource("sfx_cast_stealth")
+cast_fx = ExtResource("fx_puff")
+cast_fx_follows_caster = false
+
 [resource]
-script = ExtResource("1")
+script = ExtResource("data")
 spell_name = "Stealth"
+description = "Vanish for 6s. Enemies lose track of you. Your next attack reveals you and deals double damage."
 spell_type = 2
+icon = ExtResource("icon_stealth")
 cooldown = 15.0
-targeting = ExtResource("2")
-delivery = SubResource("DeliveryInstant_1")
-shape = SubResource("ShapePoint_1")
+breaks_stealth = false
+targeting = ExtResource("self")
+delivery = SubResource("Delivery")
+shape = SubResource("Shape")
+effects = Array[ExtResource("effect_base")]([SubResource("Stealth")])
+cosmetics = SubResource("Cosmetics")

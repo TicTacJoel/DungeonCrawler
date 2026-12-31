@@ -13,11 +13,20 @@ signal remove_from_array(object)
 #------------------------------------------------------------------------------|
 func _ready() -> void:
 	angle = global_position.direction_to(target)
+	# Hit enemies anywhere on their body (Hurtbox), not just the feet collider.
+	area_entered.connect(_on_area_entered)
 
-	if spell and spell.cosmetics and spell.cosmetics.travel_sprite:
+	var cosmetics: SpellCosmetics = spell.cosmetics if spell else null
+	if cosmetics and cosmetics.travel_fx:
+		# Replace the placeholder sprite with the spell's tinted travel FX.
 		var sprite := get_node_or_null("Sprite2D") as Sprite2D
 		if sprite:
-			sprite.texture = spell.cosmetics.travel_sprite
+			sprite.visible = false
+		add_child(SpellFX.create(cosmetics.travel_fx, cosmetics.color, angle))
+	if cosmetics:
+		var light := get_node_or_null("PointLight2D") as PointLight2D
+		if light:
+			light.color = cosmetics.color
 
 #------------------------------------------------------------------------------|
 func _physics_process(delta: float) -> void:
@@ -27,6 +36,11 @@ func _physics_process(delta: float) -> void:
 func _on_timer_timeout() -> void:
 	emit_signal("remove_from_array", self)
 	queue_free()
+
+#------------------------------------------------------------------------------|
+func _on_area_entered(area: Area2D) -> void:
+	if area is Hurtbox and area.get_parent() != caster:
+		_on_body_entered(area.get_parent())
 
 #------------------------------------------------------------------------------|
 func _on_body_entered(_body: Node2D) -> void:

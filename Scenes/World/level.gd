@@ -1,6 +1,11 @@
 extends Node2D
 
 signal level_complete
+## Server: every player in this level is downed at once. With a single
+## player that's simply game over (nobody can revive them).
+signal party_wiped(player_count: int)
+
+var _wiped: bool = false
 
 @onready var players_container: Node2D = $PlayersContainer
 @onready var player_spawner: MultiplayerSpawner = $PlayerSpawner
@@ -32,6 +37,20 @@ func _exit_tree():
 	if not multiplayer.is_server():
 		return
 	multiplayer.peer_disconnected.disconnect(delete_player)
+
+## Server: watch for a party wipe (players are replicated with is_downed).
+func _process(_delta: float) -> void:
+	if _wiped or multiplayer.multiplayer_peer == null or not multiplayer.is_server():
+		return
+	# The local player's camera also lives in PlayersContainer: count players only.
+	var players := players_container.get_children().filter(func(child): return child.is_in_group("player"))
+	if players.is_empty():
+		return
+	for player in players:
+		if player.get("is_downed") != true:
+			return
+	_wiped = true
+	party_wiped.emit(players.size())
 
 func add_player(id):
 	player_spawner.spawn(id)

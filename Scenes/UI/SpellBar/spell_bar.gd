@@ -6,6 +6,11 @@ var spell_buttons: Array[SpellButton] = []
 var current_spells: Array[SpellData] = []
 var local_player: Node = null
 
+## Hover panel for the button under the mouse (see _update_tooltip()).
+var _tooltip: SpellTooltip
+var _tooltip_button: SpellButton
+const TOOLTIP_GAP := 4.0
+
 #------------------------------------------------------------------------------|
 func _ready():
 	add_to_group("spell_bar")
@@ -69,6 +74,45 @@ func _on_spell_cast(spell_index: int):
 func start_cooldown(spell_index: int, cooldown_time: float):
 	if spell_index >= 0 and spell_index < spell_buttons.size():
 		spell_buttons[spell_index].start_cooldown(cooldown_time)
+
+#------------------------------------------------------------------------------|
+func _process(_delta: float) -> void:
+	_update_tooltip()
+
+#------------------------------------------------------------------------------|
+## Shows a SpellTooltip above the hovered spell button. Hover is found by a
+## plain rect test instead of mouse_entered / Godot's tooltip system, so it
+## works whatever else in the UI receives the mouse.
+func _update_tooltip() -> void:
+	var mouse := get_global_mouse_position()
+	var hovered: SpellButton = null
+	for button in spell_buttons:
+		if is_instance_valid(button) and button.is_visible_in_tree() and button.spell_data \
+				and button.get_global_rect().has_point(mouse):
+			hovered = button
+			break
+
+	if hovered == _tooltip_button:
+		return
+	_tooltip_button = hovered
+	if is_instance_valid(_tooltip):
+		_tooltip.queue_free()
+	_tooltip = null
+	if not hovered:
+		return
+
+	_tooltip = SpellTooltip.build(hovered.spell_data)
+	_tooltip.top_level = true # containers don't lay out top-level children
+	_tooltip.z_index = 100
+	add_child(_tooltip)
+	_tooltip.reset_size()
+	var tip_size := _tooltip.get_combined_minimum_size()
+	var rect := hovered.get_global_rect()
+	var pos := Vector2(rect.get_center().x - tip_size.x * 0.5, rect.position.y - tip_size.y - TOOLTIP_GAP)
+	var screen := get_viewport_rect().size
+	pos.x = clampf(pos.x, 2.0, screen.x - tip_size.x - 2.0)
+	pos.y = clampf(pos.y, 2.0, screen.y - tip_size.y - 2.0)
+	_tooltip.global_position = pos
 
 #------------------------------------------------------------------------------|
 func _input(event):

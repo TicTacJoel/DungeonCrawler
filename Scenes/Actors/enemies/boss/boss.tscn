@@ -6,6 +6,7 @@
 [ext_resource type="Resource" uid="uid://c5dqe2tdpk1et" path="res://Resources/Data/Monsters/boss_attack_melee.tres" id="4"]
 [ext_resource type="Resource" path="res://Resources/Data/Monsters/boss_attack_slam.tres" id="5"]
 [ext_resource type="Script" uid="uid://d3axhjvis8fdr" path="res://Resources/Data/BossAttackData.gd" id="6"]
+[ext_resource type="Script" path="res://Scripts/Actors/hurtbox.gd" id="hurtbox_script"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 13.0
@@ -24,6 +25,9 @@ properties/1/replication_mode = 2
 properties/2/path = NodePath("Sprite2D:flip_h")
 properties/2/spawn = true
 properties/2/replication_mode = 2
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(34, 34)
 
 [node name="Boss" type="CharacterBody2D" unique_id=294912658 groups=["enemy"]]
 collision_layer = 8
@@ -44,7 +48,7 @@ position = Vector2(0, -8)
 shape = SubResource("CapsuleShape2D_1")
 
 [node name="PlayerDetectArea" type="Area2D" parent="." unique_id=1858338429]
-collision_layer = 8
+collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlayerDetectArea" unique_id=1075963317]
@@ -60,6 +64,17 @@ show_percentage = false
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=757307095]
 replication_config = SubResource("SceneReplicationConfig_enemy")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("hurtbox_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(-4, -17)
+shape = SubResource("RectangleShape2D_hurtbox")
+debug_color = Color(1, 0.55, 0, 0.35)
 
 [connection signal="body_entered" from="PlayerDetectArea" to="." method="_on_player_detect_area_body_entered"]
 [connection signal="body_exited" from="PlayerDetectArea" to="." method="_on_player_detect_area_body_exited"]

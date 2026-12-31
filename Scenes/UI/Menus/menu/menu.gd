@@ -15,6 +15,10 @@ extends Node
 # Simple tracking - just IDs of connected players
 var connected_players: Array[int] = []
 
+## Seconds the "Party wiped" message shows before everyone returns to the lobby.
+const WIPE_RETURN_DELAY := 3.0
+var _wipe_overlay: CanvasLayer
+
 #------------------------------------------------------------------------------|
 func _ready():
 	if Globals.isSingleplayer:
@@ -293,16 +297,24 @@ func sync_all_classes():
 
 #------------------------------------------------------------------------------|
 func change_level(scene):
-	for child in level_container.get_children():
-		level_container.remove_child(child)
-		if child.has_signal("level_complete"):
-			child.level_complete.disconnect(_on_level_complete)
-		child.queue_free()
-	
+	_clear_level()
+
 	var new_level = scene.instantiate()
 	level_container.add_child(new_level)
 	if new_level.has_signal("level_complete"):
 		new_level.level_complete.connect(_on_level_complete)
+	if new_level.has_signal("party_wiped"):
+		new_level.party_wiped.connect(_on_party_wiped)
+
+#------------------------------------------------------------------------------|
+func _clear_level() -> void:
+	for child in level_container.get_children():
+		level_container.remove_child(child)
+		if child.has_signal("level_complete") and child.level_complete.is_connected(_on_level_complete):
+			child.level_complete.disconnect(_on_level_complete)
+		if child.has_signal("party_wiped") and child.party_wiped.is_connected(_on_party_wiped):
+			child.party_wiped.disconnect(_on_party_wiped)
+		child.queue_free()
 
 #------------------------------------------------------------------------------|
 func _on_connection_failed():
@@ -323,6 +335,57 @@ func start_game():
 #------------------------------------------------------------------------------|
 func _on_level_complete():
 	start_game.rpc()
+
+#------------------------------------------------------------------------------|
+## Server (level signal): everyone is down. Show the message, then lobby.
+func _on_party_wiped(player_count: int):
+	show_party_wiped.rpc("Game over" if player_count <= 1 else "Party wiped")
+	await get_tree().create_timer(WIPE_RETURN_DELAY).timeout
+	return_to_lobby.rpc()
+
+#------------------------------------------------------------------------------|
+@rpc("authority", "call_local", "reliable")
+func show_party_wiped(title: String):
+	_free_wipe_overlay()
+	_wipe_overlay = CanvasLayer.new()
+	_wipe_overlay.layer = 50
+	var shade := ColorRect.new()
+	shade.color = Color(0.05, 0.0, 0.02, 0.7)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wipe_overlay.add_child(shade)
+	var label := Label.new()
+	label.text = title
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 32)
+	label.add_theme_color_override("font_color", Color(0.9, 0.25, 0.25))
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	_wipe_overlay.add_child(label)
+	add_child(_wipe_overlay)
+
+#------------------------------------------------------------------------------|
+## Back to the lobby screen, connections and class picks intact. The host
+## can press Start again for a fresh dungeon.
+@rpc("authority", "call_local", "reliable")
+func return_to_lobby():
+	_free_wipe_overlay()
+	_clear_level()
+	ui.show()
+	_refresh_lobby_list()
+	_update_start_button()
+	if Globals.isSingleplayer or connected_players.size() <= 1:
+		status_label.text = "Game over. Press Start to try again."
+	elif not multiplayer.is_server():
+		status_label.text = "Party wiped. Waiting for the host to start again..."
+
+#------------------------------------------------------------------------------|
+func _free_wipe_overlay() -> void:
+	if is_instance_valid(_wipe_overlay):
+		_wipe_overlay.queue_free()
+	_wipe_overlay = null
 
 #------------------------------------------------------------------------------|
 func _on_back_button_pressed():

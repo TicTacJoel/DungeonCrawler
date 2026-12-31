@@ -29,6 +29,8 @@ signal died(enemy: Node)
 
 var target: Node2D
 var target_list: Array = []
+var _target_memory: float = 0.0
+var _attack_cooldown: float = 0.0
 var max_health: int = 10
 var is_dead: bool = false
 ## Server → clients position; clients interpolate toward it.
@@ -48,6 +50,7 @@ func _apply_monster_data() -> void:
 	damage = int(round(monster_data.get_damage(level)))
 	movement_speed = monster_data.get_movement_speed(level)
 	experience = monster_data.get_experience(level)
+	MonsterData.apply_detection_radius(self, monster_data.detection_radius)
 
 #------------------------------------------------------------------------------|
 func _physics_process(delta: float) -> void:
@@ -63,23 +66,78 @@ func _physics_process(delta: float) -> void:
 
 #------------------------------------------------------------------------------|
 ## Server-only AI tick. Subclasses override this instead of _physics_process.
-func server_process(_delta: float) -> void:
+func server_process(delta: float) -> void:
+	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	refresh_target(delta)
 	chase_target()
+	try_attack()
 	animate_enemy()
 	move_and_slide()
 
 #------------------------------------------------------------------------------|
-func chase_target() -> void:
-	if target:
-		var distance_to_player: Vector2
-		distance_to_player = target.global_position - global_position
-
-		var direction_normal: Vector2 = distance_to_player.normalized()
-
-		velocity = velocity.move_toward(direction_normal * movement_speed, acceleration)
+## Server: chase a detected player this enemy can actually see (no wall in
+## between, not stealthed). Hidden players stay in target_list so they're
+## picked up again once visible. See Perception.
+func refresh_target(delta: float) -> void:
+	var picked := Perception.pick_target(self, target_list, target, _target_memory, delta)
+	target = picked[0]
+	_target_memory = picked[1]
+	if not target:
+		velocity = velocity.move_toward(Vector2.ZERO, acceleration)
 
 #------------------------------------------------------------------------------|
+## Melee: walk up to the target and stop once it's in attack range.
+func chase_target() -> void:
+	if not target:
+		return
+	var direction_normal: Vector2 = (target.global_position - global_position).normalized()
+	if distance_to_target() > get_attack_range() * 0.8:
+		velocity = velocity.move_toward(direction_normal * get_speed(), acceleration)
+	else:
+		velocity = velocity.move_toward(Vector2.ZERO, acceleration)
+
+#------------------------------------------------------------------------------|
+## Server: cast monster_data.spells[0] at the target when it is in range,
+## in sight and the attack is off cooldown. Melee and ranged enemies share
+## this; only the spell (a stab vs. a projectile) differs.
+func try_attack() -> void:
+	var spell := get_attack_spell()
+	if not target or not spell or _attack_cooldown > 0.0:
+		return
+	if distance_to_target() > get_attack_range() or not Perception.can_see(self, target):
+		return
+	_attack_cooldown = spell.cooldown
+	rpc_cast_spell.rpc(0, global_position, Hurtbox.center_of(target))
+
+#------------------------------------------------------------------------------|
+func get_attack_spell() -> SpellData:
+	if monster_data and monster_data.spells.size() > 0:
+		return monster_data.spells[0]
+	return null
+
+func get_attack_range() -> float:
+	return monster_data.attack_range if monster_data else 20.0
+
+## Current movement speed, including slows (StatusChill).
+func get_speed() -> float:
+	return movement_speed * StatusHolder.speed_multiplier(self)
+
+## From this enemy's body to the nearest part of the target's body.
+func distance_to_target() -> float:
+	var center := Hurtbox.center_of(self)
+	return center.distance_to(Hurtbox.closest_point_on(target, center))
+
+#------------------------------------------------------------------------------|
+## Face the target while there is one (so attacks never come out of the
+## enemy's back, e.g. a caster backing away), otherwise the walk direction.
+## The art faces left; flip_h faces right.
 func animate_enemy() -> void:
+	if target:
+		var dx := target.global_position.x - global_position.x
+		if absf(dx) > 1.0:
+			sprite.flip_h = dx > 0.0
+		return
+
 	var normal_velocity: Vector2 = velocity.normalized()
 
 	if normal_velocity.x > 0.1:
@@ -143,7 +201,7 @@ func rpc_cast_spell(spell_index: int, origin: Vector2, target_point: Vector2) ->
 		return
 	var spell: SpellData = monster_data.spells[spell_index]
 	if spell.cosmetics:
-		spell.cosmetics.play_cast(self)
+		spell.cosmetics.play_cast(self, target_point - origin)
 	spell.delivery.execute(self, spell, origin, target_point)
 
 #------------------------------------------------------------------------------|
@@ -165,6 +223,12 @@ func die() -> void:
 
 	sprite.visible = false
 	collision_shape.set_deferred("disabled", true)
+	# The node lingers for a second: make sure nothing ticks on it or hits it.
+	StatusHolder.clear(self)
+	remove_from_group("enemy")
+	var hurtbox := Hurtbox.of(self)
+	if hurtbox:
+		hurtbox.set_deferred("monitorable", false)
 
 	await get_tree().create_timer(1).timeout
 

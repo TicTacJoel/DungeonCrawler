@@ -48,6 +48,7 @@ var damage: float = 10.0
 var movement_speed: float = 80.0
 
 var target: Node2D
+var _target_memory: float = 0.0
 var target_list: Array = []
 
 var state: BossState = BossState.IDLE
@@ -80,6 +81,7 @@ func _apply_monster_data() -> void:
 	health = max_health
 	damage = monster_data.get_damage(level)
 	movement_speed = monster_data.get_movement_speed(level)
+	MonsterData.apply_detection_radius(self, monster_data.detection_radius)
 
 #------------------------------------------------------------------------------|
 func _physics_process(delta: float) -> void:
@@ -92,6 +94,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_global_attack_cooldown = maxf(0.0, _global_attack_cooldown - delta)
+	# Only players in line of sight and not stealthed (see Perception).
+	var picked := Perception.pick_target(self, target_list, target, _target_memory, delta)
+	target = picked[0]
+	_target_memory = picked[1]
 
 	match state:
 		BossState.IDLE:
@@ -137,7 +143,7 @@ func _process_chase() -> void:
 
 	var to_target: Vector2 = target.global_position - global_position
 	var distance: float = to_target.length()
-	velocity = velocity.move_toward(to_target.normalized() * movement_speed, acceleration)
+	velocity = velocity.move_toward(to_target.normalized() * movement_speed * StatusHolder.speed_multiplier(self), acceleration)
 
 	if _global_attack_cooldown <= 0.0:
 		var attack := _pick_attack(distance)
@@ -200,7 +206,7 @@ func rpc_execute_attack() -> void:
 		return
 
 	if attack.spell.cosmetics:
-		attack.spell.cosmetics.play_cast(self)
+		attack.spell.cosmetics.play_cast(self, _attack_target - _attack_origin)
 
 	attack.spell.delivery.execute(self, attack.spell, _attack_origin, _attack_target)
 
@@ -273,6 +279,11 @@ func die() -> void:
 	collision_shape.set_deferred("disabled", true)
 	if health_bar:
 		health_bar.visible = false
+	StatusHolder.clear(self)
+	remove_from_group("enemy")
+	var hurtbox := Hurtbox.of(self)
+	if hurtbox:
+		hurtbox.set_deferred("monitorable", false)
 
 	await get_tree().create_timer(1.5).timeout
 

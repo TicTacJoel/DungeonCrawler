@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://Resources/Data/SpellData.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellEffect.gd" id="effect_base"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellCosmetics.gd" id="cosmetics"]
+[ext_resource type="Script" path="res://Scripts/Spells/Delivery/delivery_instant.gd" id="instant"]
+[ext_resource type="Script" path="res://Scripts/Spells/Shapes/shape_cone.gd" id="cone"]
+[ext_resource type="Script" path="res://Scripts/Spells/Effects/effect_damage.gd" id="damage"]
+[ext_resource type="Resource" path="res://Resources/Spells/Targeting/target_mouse.tres" id="mouse"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/Spells/Icons/icon_slash.png" id="icon_slash"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/cast_throw.wav" id="sfx_cast_throw"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/impact_stab.wav" id="sfx_impact_stab"]
+[ext_resource type="Resource" path="res://Resources/Spells/FX/fx_slash.tres" id="fx_slash"]
+
+[sub_resource type="Resource" id="Delivery"]
+script = ExtResource("instant")
+
+[sub_resource type="Resource" id="Shape"]
+script = ExtResource("cone")
+radius = 40.0
+angle_degrees = 110.0
+
+[sub_resource type="Resource" id="Damage"]
+script = ExtResource("damage")
+amount = 14.0
+
+[sub_resource type="Resource" id="Cosmetics"]
+script = ExtResource("cosmetics")
+color = Color(0.92, 0.88, 0.7, 1)
+cast_sfx = ExtResource("sfx_cast_throw")
+impact_sfx = ExtResource("sfx_impact_stab")
+impact_fx = ExtResource("fx_slash")
+impact_fx_forward_offset = 14.0
+impact_fx_offset = Vector2(0, -8)
+
+[resource]
+script = ExtResource("data")
+spell_name = "Slash"
+description = "A quick, wide swing at enemies in front of you."
+icon = ExtResource("icon_slash")
+cooldown = 0.6
+cast_range = 60.0
+targeting = ExtResource("mouse")
+delivery = SubResource("Delivery")
+shape = SubResource("Shape")
+effects = Array[ExtResource("effect_base")]([SubResource("Damage")])
+cosmetics = SubResource("Cosmetics")

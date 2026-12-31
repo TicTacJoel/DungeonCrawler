@@ -66,7 +66,7 @@ const ClassSpells = {
 		preload(Constants.PATH_SPELL_BLINK),
 	],
 	ClassType.ROGUE: [
-		preload(Constants.PATH_SPELL_BACKSTAB),
+		preload(Constants.PATH_SPELL_SLASH),
 		preload(Constants.PATH_SPELL_POISON_STRIKE),
 		preload(Constants.PATH_SPELL_FAN_OF_KNIVES),
 		preload(Constants.PATH_SPELL_STEALTH),
@@ -93,7 +93,7 @@ static func get_class_by_type(type: ClassType) -> ClassData:
 			class_data.className = "Druid"
 			class_data.class_type = ClassType.DRUID
 			class_data.max_health = 100.0
-			class_data.movement_speed = 200.0
+			class_data.movement_speed = 125.0
 			class_data.color = ClassColors.druid_color
 			class_data.icon = ClassIcon[ClassType.DRUID]
 			class_data.skin = ClassSkins[ClassType.DRUID]
@@ -102,7 +102,7 @@ static func get_class_by_type(type: ClassType) -> ClassData:
 			class_data.className = "Mage"
 			class_data.class_type = ClassType.MAGE
 			class_data.max_health = 80.0
-			class_data.movement_speed = 200.0
+			class_data.movement_speed = 125.0
 			class_data.color = ClassColors.mage_color
 			class_data.icon = ClassIcon[ClassType.MAGE]
 			class_data.skin = ClassSkins[ClassType.MAGE]
@@ -111,7 +111,7 @@ static func get_class_by_type(type: ClassType) -> ClassData:
 			class_data.className = "Necromancer"
 			class_data.class_type = ClassType.NECROMANCER
 			class_data.max_health = 80.0
-			class_data.movement_speed = 200.0
+			class_data.movement_speed = 125.0
 			class_data.color = ClassColors.necromancer_color
 			class_data.icon = ClassIcon[ClassType.NECROMANCER]
 			class_data.skin = ClassSkins[ClassType.NECROMANCER]
@@ -129,7 +129,7 @@ static func get_class_by_type(type: ClassType) -> ClassData:
 			class_data.className = "Rogue"
 			class_data.class_type = ClassType.ROGUE
 			class_data.max_health = 90.0
-			class_data.movement_speed = 250.0
+			class_data.movement_speed = 145.0
 			class_data.color = ClassColors.rogue_color
 			class_data.icon = ClassIcon[ClassType.ROGUE]
 			class_data.skin = ClassSkins[ClassType.ROGUE]

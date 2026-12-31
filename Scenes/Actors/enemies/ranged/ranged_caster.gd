@@ -6,19 +6,7 @@ class_name RangedCasterEnemy
 ## no bespoke "enemy projectile" code, just a SpellData resource whose shape
 ## targets the "player" group.
 
-var _attack_cooldown: float = 0.0
-
-#------------------------------------------------------------------------------|
-func server_process(delta: float) -> void:
-	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
-
-	chase_target()
-
-	animate_enemy()
-
-	move_and_slide()
-
-#------------------------------------------------------------------------------|
+## Movement only; attacking is Enemy.try_attack() with spells[0].
 func chase_target() -> void:
 	if not target:
 		velocity = velocity.move_toward(Vector2.ZERO, acceleration)
@@ -29,22 +17,14 @@ func chase_target() -> void:
 	var direction_normal: Vector2 = to_target.normalized()
 
 	var retreat_range: float = monster_data.retreat_range if monster_data else 0.0
-	var attack_range: float = monster_data.attack_range if monster_data else 200.0
+	var attack_range: float = get_attack_range()
 
 	if retreat_range > 0.0 and distance < retreat_range:
-		velocity = velocity.move_toward(-direction_normal * movement_speed, acceleration)
-	elif distance > attack_range:
-		velocity = velocity.move_toward(direction_normal * movement_speed, acceleration)
+		velocity = velocity.move_toward(-direction_normal * get_speed(), acceleration)
+	elif distance > attack_range or not Perception.can_see(self, target):
+		velocity = velocity.move_toward(direction_normal * get_speed(), acceleration)
 	else:
 		velocity = velocity.move_toward(Vector2.ZERO, acceleration)
 
-	var spell := _get_attack_spell()
-	if spell and distance <= attack_range and _attack_cooldown <= 0.0:
-		_attack_cooldown = spell.cooldown
-		rpc_cast_spell.rpc(0, global_position, target.global_position)
-
-#------------------------------------------------------------------------------|
-func _get_attack_spell() -> SpellData:
-	if monster_data and monster_data.spells.size() > 0:
-		return monster_data.spells[0]
-	return null
+func get_attack_range() -> float:
+	return monster_data.attack_range if monster_data else 200.0

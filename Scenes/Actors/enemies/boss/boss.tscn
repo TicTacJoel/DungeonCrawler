@@ -58,7 +58,7 @@ offset_right = 40.0
 offset_bottom = -58.0
 show_percentage = false
 
-[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
+[node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=757307095]
 replication_config = SubResource("SceneReplicationConfig_enemy")
 
 [connection signal="body_entered" from="PlayerDetectArea" to="." method="_on_player_detect_area_body_entered"]

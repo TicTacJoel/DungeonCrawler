@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3485xnf1k0y0"
-path="res://.godot/imported/LEGIC-Parallax-FG-Buildings.png-4e6cbb3a1a1d70a4b99cb7783a24010e.ctex"
+uid="uid://bd6682u35422p"
+path="res://.godot/imported/Spider_purple.png-f94a940867dc95b757e007015d1a5cf3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Sprites/Environment/LEGIC-Parallax-FG-Buildings.png"
-dest_files=["res://.godot/imported/LEGIC-Parallax-FG-Buildings.png-4e6cbb3a1a1d70a4b99cb7783a24010e.ctex"]
+source_file="res://Assets/Sprites/enemies/spider/Spider_purple.png"
+dest_files=["res://.godot/imported/Spider_purple.png-f94a940867dc95b757e007015d1a5cf3.ctex"]
 
 [params]
 

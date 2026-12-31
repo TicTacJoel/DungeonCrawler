@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c5gmlulmkisg8"
-path="res://.godot/imported/LEGIC-Parallax-BG-Buildings.png-f8be8272004f18b6a186f6b51e4376c3.ctex"
+uid="uid://daq61owxh8sve"
+path="res://.godot/imported/Orc-Ogre-Sheet.png-f096db9ab6752c3e09795abbbb3313a5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Sprites/Environment/LEGIC-Parallax-BG-Buildings.png"
-dest_files=["res://.godot/imported/LEGIC-Parallax-BG-Buildings.png-f8be8272004f18b6a186f6b51e4376c3.ctex"]
+source_file="res://Assets/Sprites/enemies/ogre/Orc-Ogre-Sheet.png"
+dest_files=["res://.godot/imported/Orc-Ogre-Sheet.png-f096db9ab6752c3e09795abbbb3313a5.ctex"]
 
 [params]
 

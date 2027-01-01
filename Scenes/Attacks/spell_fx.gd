@@ -8,6 +8,7 @@ const SHADER := preload("res://Scenes/Attacks/spell_fx.gdshader")
 
 ## One material per color, shared by every FX and particle of that color.
 static var _materials: Dictionary = {}
+static var _unshaded: CanvasItemMaterial
 
 var sheet: SpellFXSheet
 var _time: float = 0.0
@@ -35,6 +36,14 @@ static func spawn(p_sheet: SpellFXSheet, color: Color, parent: Node, at: Vector2
 	return fx
 
 #------------------------------------------------------------------------------|
+## Shared material for drawn overlays (telegraphs, area flashes, bars) that
+## must stay readable in the dark: ignores CanvasModulate and lights.
+static func unshaded() -> CanvasItemMaterial:
+	if not _unshaded:
+		_unshaded = CanvasItemMaterial.new()
+		_unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return _unshaded
+
 static func material_for(color: Color) -> ShaderMaterial:
 	var key := color.to_html()
 	if not _materials.has(key):

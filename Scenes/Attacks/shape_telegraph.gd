@@ -16,6 +16,9 @@ var progress: float = 0.0:
 		progress = clampf(value, 0.0, 1.0)
 		queue_redraw()
 var lifetime: float = 0.0
+## If set, the fill grows only along this direction (lines: from the caster
+## outward) instead of scaling the whole shape up from its origin.
+var fill_axis: Vector2 = Vector2.ZERO
 
 var _age: float = 0.0
 var _alpha: float = 1.0
@@ -28,7 +31,10 @@ static func create(shape: SpellShape, at: Vector2, forward: Vector2) -> ShapeTel
 	# moving caster and still stay where the attack will land.
 	telegraph.top_level = true
 	telegraph.position = at
-	telegraph.z_index = -5 # above the floor (-10), below actors
+	if shape is ShapeLine and not forward.is_zero_approx():
+		telegraph.fill_axis = forward.normalized()
+	telegraph.z_index = -5 # above the floor and walls, below actors
+	telegraph.material = SpellFX.unshaded()
 	return telegraph
 
 #------------------------------------------------------------------------------|
@@ -53,7 +59,11 @@ func _draw() -> void:
 	if progress > 0.0:
 		var inner := PackedVector2Array()
 		for point in outline:
-			inner.append(point * progress)
+			if fill_axis == Vector2.ZERO:
+				inner.append(point * progress)
+			else:
+				var along := fill_axis * point.dot(fill_axis)
+				inner.append(along * progress + (point - along))
 		fill.a = 0.35 * _alpha
 		draw_colored_polygon(inner, fill)
 

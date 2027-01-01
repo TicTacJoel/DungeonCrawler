@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Spells/Delivery/delivery_instant.gd" id="1"]
+[ext_resource type="Script" path="res://Scripts/Spells/Shapes/shape_circle.gd" id="2"]
+[ext_resource type="Script" path="res://Scripts/Spells/Effects/effect_damage.gd" id="3"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/impact_slam.wav" id="4"]
+[ext_resource type="Resource" path="res://Resources/Spells/FX/fx_puff.tres" id="5"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellCosmetics.gd" id="6"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellEffect.gd" id="7"]
+[ext_resource type="Script" path="res://Resources/Data/SpellData.gd" id="8"]
+
+[sub_resource type="Resource" id="Delivery_1"]
+script = ExtResource("1")
+
+[sub_resource type="Resource" id="Shape_1"]
+script = ExtResource("2")
+radius = 24.0
+affects_group = "player"
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("3")
+amount = 18.0
+
+[sub_resource type="Resource" id="Cosmetics_1"]
+script = ExtResource("6")
+color = Color(0.7, 0.62, 0.5, 1)
+impact_sfx = ExtResource("4")
+impact_fx = ExtResource("5")
+impact_sparks = 10
+show_area = true
+
+[resource]
+script = ExtResource("8")
+spell_name = "Rockfall"
+description = "Rocks crash down from the ceiling."
+cooldown = 7.0
+cast_range = 500.0
+delivery = SubResource("Delivery_1")
+shape = SubResource("Shape_1")
+effects = Array[ExtResource("7")]([SubResource("Effect_0")])
+cosmetics = SubResource("Cosmetics_1")

@@ -14,6 +14,7 @@ const FILL_COLOR := Color(0.45, 0.95, 0.45)
 #------------------------------------------------------------------------------|
 func _ready() -> void:
 	z_index = 20
+	material = SpellFX.unshaded()
 
 func _process(_delta: float) -> void:
 	# Alone there's nobody to revive you (that's a game over), so no bar.

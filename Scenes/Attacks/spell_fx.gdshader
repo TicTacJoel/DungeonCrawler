@@ -1,4 +1,6 @@
 shader_type canvas_item;
+// Unshaded: spell FX glow in the dark dungeon (ignores CanvasModulate / lights).
+render_mode unshaded;
 
 // Colors a grayscale FX sprite (Assets/Sprites/Spells/FX) with one spell
 // color: the pixel's gray level picks a shade on a ramp of

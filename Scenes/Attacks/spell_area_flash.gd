@@ -30,6 +30,7 @@ static func create(shape: SpellShape, at: Vector2, forward: Vector2, p_color: Co
 	flash.color = p_color
 	flash.position = at.round()
 	flash.z_index = -5 # above the floor, below actors (like ShapeTelegraph)
+	flash.material = SpellFX.unshaded()
 	return flash
 
 #------------------------------------------------------------------------------|

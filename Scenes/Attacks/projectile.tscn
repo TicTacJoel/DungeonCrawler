@@ -28,9 +28,9 @@ autostart = true
 
 [node name="PointLight2D" type="PointLight2D" parent="." unique_id=696118470]
 color = Color(0.9502159, 0.2767195, 0.29320592, 1)
-energy = 0.3
+energy = 0.9
 texture = ExtResource("3_s3udu")
-texture_scale = 0.1
+texture_scale = 0.18
 
 [connection signal="body_entered" from="." to="." method="_on_body_entered"]
 [connection signal="timeout" from="Timer" to="." method="_on_timer_timeout"]

@@ -1,17 +1,10 @@
 extends Node2D
 class_name Room
 
-## Base script for every dungeon room. DungeonGenerator instances one of
-## these per grid cell, positions it, then calls open_side() for whichever
-## directions actually connect to a neighboring room, and reads
-## get_enemy_spawn_points()/get_player_spawn_points() to populate it. Room
-## content (floor art, decorations) is placeholder blockout geometry — swap
-## it for real tile art in the editor once the layout/flow feels right.
-##
-## Lookups below resolve nodes on demand via get_node_or_null() rather than
-## caching in _ready(): the generator calls open_side()/get_*_spawn_points()
-## on a room the same frame it instances it, before that room's own _ready()
-## notification has had a chance to fire.
+## One room of a generated floor. The DungeonGenerator paints its floor and
+## walls into the floor's TileMapLayers and creates this node at the room's
+## center to hold what lives in the room: spawn points, enemies, the boss
+## arena, the stairs. `rect_tiles` is the walkable interior in tile coords.
 
 enum RoomType {
 	ENTRANCE,
@@ -21,41 +14,31 @@ enum RoomType {
 }
 
 @export var room_type: RoomType = RoomType.GENERAL
-## World-space footprint. The generator spaces rooms apart using this.
-@export var room_size: Vector2 = Vector2(320, 192)
-## Width of the gap carved into a wall by open_side(). Must match the
-## corridor width the generator builds.
-@export var door_width: float = 48.0
+## Walkable interior in tile coordinates.
+var rect_tiles: Rect2i
+## Floor cells just outside the interior that corridors run through.
+var door_cells: Array[Vector2i] = []
+## Which sides have a door: "north" / "south" / "east" / "west".
+var door_sides: Array[String] = []
 
 #------------------------------------------------------------------------------|
-## Carves a doorway into the middle of the wall on `side`
-## ("north"/"south"/"east"/"west") so an adjacent room can be walked into.
-## The wall's single collider is swapped for two segments either side of
-## the gap, so the rest of that side stays solid.
-func open_side(side: String) -> void:
-	var wall := get_node_or_null("Walls/" + side.capitalize())
-	if not wall:
-		return
-	var collider := wall.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if not collider or not collider.shape is RectangleShape2D:
-		return
+## Interior in world coordinates.
+func world_rect() -> Rect2:
+	var tile := float(DungeonTiles.TILE)
+	return Rect2(Vector2(rect_tiles.position) * tile, Vector2(rect_tiles.size) * tile)
 
-	var size: Vector2 = collider.shape.size
-	var vertical := size.y > size.x
-	var length: float = size.y if vertical else size.x
-	var thickness: float = size.x if vertical else size.y
-	var segment_length: float = (length - door_width) / 2.0
-	var offset: float = (door_width + segment_length) / 2.0
-
-	for dir in [-1.0, 1.0]:
-		var segment := CollisionShape2D.new()
-		var shape := RectangleShape2D.new()
-		shape.size = Vector2(thickness, segment_length) if vertical else Vector2(segment_length, thickness)
-		segment.shape = shape
-		segment.position = Vector2(0, dir * offset) if vertical else Vector2(dir * offset, 0)
-		wall.add_child(segment)
-
-	collider.queue_free()
+#------------------------------------------------------------------------------|
+func add_point(container_name: String, world_position: Vector2) -> Node2D:
+	var container := get_node_or_null(container_name)
+	if not container:
+		container = Node2D.new()
+		container.name = container_name
+		add_child(container)
+	var point := Node2D.new()
+	point.name = "Point_%d" % container.get_child_count()
+	container.add_child(point)
+	point.global_position = world_position
+	return point
 
 #------------------------------------------------------------------------------|
 func get_enemy_spawn_points() -> Array[Node2D]:

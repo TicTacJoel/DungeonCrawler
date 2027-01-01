@@ -42,6 +42,18 @@ var sync_position: Vector2 = Vector2.INF
 func _ready() -> void:
 	_apply_monster_data()
 	add_child(preload("res://Scripts/Actors/actor_health_bar.gd").new()) # only visible while hurt
+	_add_light()
+
+## Small dim glow so enemies are visible in the dark (no shadows: cheap).
+func _add_light() -> void:
+	var light := PointLight2D.new()
+	light.name = "Glow"
+	light.texture = preload("res://Assets/Sprites/Light/light.png")
+	light.texture_scale = 0.2
+	light.energy = 0.45
+	light.color = Color(1.0, 0.55, 0.4)
+	light.position = Vector2(0, -8)
+	add_child(light)
 
 #------------------------------------------------------------------------------|
 func _apply_monster_data() -> void:
@@ -189,12 +201,13 @@ func take_damage(amount: int) -> void:
 @rpc("authority", "call_local", "unreliable")
 func rpc_hit_flash() -> void:
 	#play_damage_sfx()
-	modulate = Color(10, 0, 0)
+	# Only the sprite: the health bar (a child) must not flash with it.
+	sprite.modulate = Color(10, 0, 0)
 
 	await get_tree().create_timer(0.2).timeout
 
 	if is_instance_valid(self):
-		modulate = Color(1, 1, 1)
+		sprite.modulate = Color(1, 1, 1)
 
 #------------------------------------------------------------------------------|
 ## Server decides to attack; every peer spawns the same projectile/effect.
@@ -226,6 +239,9 @@ func die() -> void:
 	died.emit(self)
 
 	sprite.visible = false
+	var glow := get_node_or_null("Glow") as PointLight2D
+	if glow:
+		glow.enabled = false
 	collision_shape.set_deferred("disabled", true)
 	# The node lingers for a second: make sure nothing ticks on it or hits it.
 	StatusHolder.clear(self)

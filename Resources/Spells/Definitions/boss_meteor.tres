@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Spells/Delivery/delivery_instant.gd" id="1"]
+[ext_resource type="Script" path="res://Scripts/Spells/Shapes/shape_circle.gd" id="2"]
+[ext_resource type="Script" path="res://Scripts/Spells/Effects/effect_damage.gd" id="3"]
+[ext_resource type="Script" path="res://Scripts/Spells/Status/StatusBurn.gd" id="4"]
+[ext_resource type="Script" path="res://Scripts/Spells/Effects/effect_status.gd" id="5"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/cast_fire.wav" id="6"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/impact_fire.wav" id="7"]
+[ext_resource type="Resource" path="res://Resources/Spells/FX/fx_burst.tres" id="8"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellCosmetics.gd" id="9"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellEffect.gd" id="10"]
+[ext_resource type="Script" path="res://Resources/Data/SpellData.gd" id="11"]
+
+[sub_resource type="Resource" id="Delivery_1"]
+script = ExtResource("1")
+
+[sub_resource type="Resource" id="Shape_1"]
+script = ExtResource("2")
+radius = 30.0
+affects_group = "player"
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("3")
+amount = 16.0
+
+[sub_resource type="Resource" id="Burn_1"]
+script = ExtResource("4")
+duration = 3.0
+tick_interval = 1.0
+damage_per_tick = 3.0
+color = Color(1.0, 0.5, 0.15, 1)
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("5")
+status = SubResource("Burn_1")
+
+[sub_resource type="Resource" id="Cosmetics_1"]
+script = ExtResource("9")
+color = Color(1.0, 0.45, 0.15, 1)
+cast_sfx = ExtResource("6")
+impact_sfx = ExtResource("7")
+impact_fx = ExtResource("8")
+impact_fx_scale = 2.0
+impact_sparks = 10
+show_area = true
+
+[resource]
+script = ExtResource("11")
+spell_name = "Meteor"
+description = "A burning meteor that sets the ground ablaze."
+cooldown = 6.0
+cast_range = 500.0
+delivery = SubResource("Delivery_1")
+shape = SubResource("Shape_1")
+effects = Array[ExtResource("10")]([SubResource("Effect_0"), SubResource("Effect_1")])
+cosmetics = SubResource("Cosmetics_1")

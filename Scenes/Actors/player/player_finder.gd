@@ -9,6 +9,9 @@ func _ready():
 	# frame, otherwise the arrow uses last frame's screen rect and jitters
 	# while the local player moves.
 	process_priority = 100
+	# Stays readable in the dark dungeon (ignores CanvasModulate / lights).
+	pivot.material = SpellFX.unshaded()
+	icon.material = SpellFX.unshaded()
 
 func _process(_delta):
 	# get screen size

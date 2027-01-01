@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BossDefinition" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/warchief_cleave.tres" id="1"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/warchief_whirlwind.tres" id="2"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/warchief_axe_volley.tres" id="3"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/warchief_call.tres" id="4"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/warchief_reinforcements.tres" id="5"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/warchief_data.tres" id="6"]
+[ext_resource type="Script" path="res://Resources/Data/BossAttackData.gd" id="7"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/enemies/orc_brute_armored/Orc-brute-armored-animation-Sheet.png" id="8"]
+[ext_resource type="Script" path="res://Resources/Data/BossDefinition.gd" id="9"]
+
+[resource]
+script = ExtResource("9")
+display_name = "Orc Warchief"
+monster_data = ExtResource("6")
+attacks = Array[ExtResource("7")]([ExtResource("1"), ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+texture = ExtResource("8")
+hframes = 7
+vframes = 2
+sprite_offset = Vector2(0, -30)
+sprite_scale = 2.0
+idle_frames = Vector2i(7, 10)
+walk_frames = Vector2i(0, 6)
+attack_frames = Vector2i(11, 13)
+anim_fps = 8.0
+body_radius = 12.0
+body_height = 26.0
+hurtbox_size = Vector2(34, 60)
+hurtbox_offset = Vector2(0, -30)
+keep_distance = 0.0
+phase_two_threshold = 0.0
+recover_time = 0.4
+bar_color = Color(0.6, 0.6, 0.7, 1)

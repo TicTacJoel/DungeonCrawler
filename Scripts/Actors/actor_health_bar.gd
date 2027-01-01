@@ -26,6 +26,7 @@ var _top_left := Vector2(-8, -22)
 #------------------------------------------------------------------------------|
 func _ready() -> void:
 	z_index = 20
+	material = SpellFX.unshaded()
 	_place_above_body()
 	visible = false
 

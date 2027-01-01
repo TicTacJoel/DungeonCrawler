@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BossDefinition" format=3]
+
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/shaman_hex_volley.tres" id="1"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/shaman_nova.tres" id="2"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/shaman_meteors.tres" id="3"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/shaman_nova_storm.tres" id="4"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/shaman_meteor_storm.tres" id="5"]
+[ext_resource type="Resource" path="res://Resources/Data/Monsters/Bosses/shaman_data.tres" id="6"]
+[ext_resource type="Script" path="res://Resources/Data/BossAttackData.gd" id="7"]
+[ext_resource type="Texture2D" path="res://Assets/Sprites/enemies/orc_mage/Orc-mage-animation-Sheet.png" id="8"]
+[ext_resource type="Script" path="res://Resources/Data/BossDefinition.gd" id="9"]
+
+[resource]
+script = ExtResource("9")
+display_name = "Hexcaller"
+monster_data = ExtResource("6")
+attacks = Array[ExtResource("7")]([ExtResource("1"), ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+texture = ExtResource("8")
+hframes = 7
+vframes = 2
+sprite_offset = Vector2(0, -16)
+sprite_scale = 2.0
+idle_frames = Vector2i(7, 8)
+walk_frames = Vector2i(0, 6)
+attack_frames = Vector2i(9, 13)
+anim_fps = 8.0
+body_radius = 9.0
+body_height = 20.0
+hurtbox_size = Vector2(26, 44)
+hurtbox_offset = Vector2(0, -22)
+keep_distance = 110.0
+phase_two_threshold = 0.5
+recover_time = 0.4
+bar_color = Color(0.6, 0.3, 0.85, 1)

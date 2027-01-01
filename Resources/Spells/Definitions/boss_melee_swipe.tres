@@ -17,7 +17,7 @@ script = ExtResource("2")
 
 [sub_resource type="Resource" id="EffectDamage_1"]
 script = ExtResource("4")
-amount = 15.0
+amount = 17.0
 
 [sub_resource type="Resource" id="EffectKnockback_1"]
 script = ExtResource("5")

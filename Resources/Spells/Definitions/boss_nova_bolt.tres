@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Attacks/enemy_projectile.tscn" id="1"]
+[ext_resource type="Script" path="res://Scripts/Spells/Delivery/delivery_projectile.gd" id="2"]
+[ext_resource type="Script" path="res://Scripts/Spells/Shapes/shape_point.gd" id="3"]
+[ext_resource type="Script" path="res://Scripts/Spells/Effects/effect_damage.gd" id="4"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/cast_arcane.wav" id="5"]
+[ext_resource type="AudioStream" path="res://Assets/Audio/SFX/Spells/impact_zap.wav" id="6"]
+[ext_resource type="Resource" path="res://Resources/Spells/FX/fx_orb.tres" id="7"]
+[ext_resource type="Resource" path="res://Resources/Spells/FX/fx_burst.tres" id="8"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellCosmetics.gd" id="9"]
+[ext_resource type="Script" path="res://Scripts/Spells/SpellEffect.gd" id="10"]
+[ext_resource type="Script" path="res://Resources/Data/SpellData.gd" id="11"]
+
+[sub_resource type="Resource" id="Delivery_1"]
+script = ExtResource("2")
+projectile_scene = ExtResource("1")
+speed = 105.0
+lifetime = 3.5
+
+[sub_resource type="Resource" id="Shape_1"]
+script = ExtResource("3")
+affects_group = "player"
+
+[sub_resource type="Resource" id="Effect_0"]
+script = ExtResource("4")
+amount = 9.0
+
+[sub_resource type="Resource" id="Cosmetics_1"]
+script = ExtResource("9")
+color = Color(0.8, 0.35, 1.0, 1)
+cast_sfx = ExtResource("5")
+impact_sfx = ExtResource("6")
+travel_fx = ExtResource("7")
+impact_fx = ExtResource("8")
+
+[resource]
+script = ExtResource("11")
+spell_name = "Arcane Nova"
+description = "Slow arcane orbs flying out in every direction."
+cooldown = 5.0
+cast_range = 300.0
+delivery = SubResource("Delivery_1")
+shape = SubResource("Shape_1")
+effects = Array[ExtResource("10")]([SubResource("Effect_0")])
+cosmetics = SubResource("Cosmetics_1")

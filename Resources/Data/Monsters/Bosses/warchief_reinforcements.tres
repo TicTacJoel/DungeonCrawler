@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BossAttackData" format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/Actors/enemies/regular/goblin_spear.tscn" id="1"]
+[ext_resource type="Script" path="res://Resources/Data/BossAttackData.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+attack_name = "Reinforcements"
+min_level = 4
+pattern = 6
+telegraph_time = 0.0
+cooldown = 0.0
+count = 2
+summon_scenes = Array[PackedScene]([ExtResource("1")])
+trigger_at_health = Array[float]([0.5])

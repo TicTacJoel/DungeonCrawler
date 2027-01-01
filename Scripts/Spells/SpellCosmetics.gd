@@ -6,6 +6,7 @@ extends Resource
 ## splash-range flash, so recoloring a spell only takes this one field.
 
 const SPARK_TEXTURE_PATH := "res://Assets/Sprites/Spells/FX/fx_spark.png"
+const LIGHT_TEXTURE_PATH := "res://Assets/Sprites/Light/light.png"
 
 ## Tint for every FX sheet, impact sparks and the area flash.
 @export var color: Color = Color.WHITE
@@ -46,6 +47,13 @@ const SPARK_TEXTURE_PATH := "res://Assets/Sprites/Spells/FX/fx_spark.png"
 @export var screenshake_strength: float = 0.0
 @export var screenshake_duration: float = 0.0
 
+@export_group("Light")
+## Brightness of the colored light flash on impact (0 = none). It lights up
+## the fog and walls around the hit; its size follows the spell's area.
+@export var impact_light: float = 1.2
+## Brightness of the small flash at the caster when casting (0 = none).
+@export var cast_light: float = 0.6
+
 @export_group("Audio")
 ## Each play picks a random pitch in 1 ± this, so repeats don't sound identical.
 @export_range(0.0, 0.5, 0.01) var pitch_variation: float = 0.08
@@ -60,6 +68,8 @@ func play_cast(caster: Node2D, direction: Vector2 = Vector2.ZERO) -> void:
 			caster.add_child(SpellFX.create(cast_fx, color, direction))
 		else:
 			SpellFX.spawn(cast_fx, color, SpellDelivery.world_of(caster), caster.global_position, direction)
+	if cast_light > 0.0:
+		_flash_light(SpellDelivery.world_of(caster), caster.global_position + Vector2(0, -8), cast_light, 0.14, 0.25)
 	if cast_animation != &"":
 		var anim := caster.get_node_or_null("AnimatedSprite2D") as AnimationPlayer
 		if anim and anim.has_animation(cast_animation):
@@ -84,6 +94,8 @@ func play_impact(caster: Node2D, point: Vector2, forward: Vector2 = Vector2.ZERO
 		var flash := SpellAreaFlash.create(shape, at, forward, color)
 		if flash:
 			world.add_child(flash)
+	if impact_light > 0.0:
+		_flash_light(world, at, impact_light, _light_scale_for(shape), 0.4)
 	if impact_particles:
 		var fx := impact_particles.instantiate()
 		fx.global_position = at
@@ -100,6 +112,31 @@ func _play_sfx(caster: Node2D, stream: AudioStream, at_point: Variant = null) ->
 	player.global_position = at_point if at_point is Vector2 else caster.global_position
 	player.play()
 	player.finished.connect(player.queue_free)
+
+#------------------------------------------------------------------------------|
+## A PointLight2D in the spell color that fades out and frees itself.
+func _flash_light(world: Node, at: Vector2, energy: float, texture_scale: float, duration: float) -> void:
+	var light := PointLight2D.new()
+	light.texture = load(LIGHT_TEXTURE_PATH)
+	light.texture_scale = texture_scale
+	light.color = color
+	light.energy = energy
+	world.add_child(light)
+	light.global_position = at
+	var tween := light.create_tween()
+	tween.tween_property(light, "energy", 0.0, duration).set_ease(Tween.EASE_IN)
+	tween.tween_callback(light.queue_free)
+
+## light.png is 512px with a soft edge: scale so the glow a bit exceeds the area.
+static func _light_scale_for(shape: SpellShape) -> float:
+	var reach := 24.0
+	if shape is ShapeCircle:
+		reach = (shape as ShapeCircle).radius
+	elif shape is ShapeCone:
+		reach = (shape as ShapeCone).radius
+	elif shape is ShapeLine:
+		reach = (shape as ShapeLine).length * 0.5
+	return clampf(reach * 2.6 / 512.0, 0.12, 0.8)
 
 #------------------------------------------------------------------------------|
 func _spawn_sparks(world: Node, at: Vector2) -> void:

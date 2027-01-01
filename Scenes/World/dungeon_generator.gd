@@ -26,6 +26,10 @@ signal exit_reached
 @export var boss_scene: PackedScene
 @export var dungeon_level: int = 1
 @export var enemies_per_room: int = 3
+## One extra enemy per room every this many floors (0 = never)...
+@export var extra_enemy_every_floors: int = 2
+## ...up to this many extra.
+@export var max_extra_enemies: int = 3
 
 var rooms: Dictionary = {} # Vector2i -> Room
 var rng := RandomNumberGenerator.new()
@@ -204,7 +208,10 @@ func _spawn_enemies(room: Room) -> void:
 	# Cycle through a shuffled copy so enemies spread over the spawn points
 	# instead of stacking on the same one.
 	var shuffled_points := _shuffled(spawn_points)
-	for i in enemies_per_room:
+	var extra := 0
+	if extra_enemy_every_floors > 0:
+		extra = mini(floori(float(dungeon_level - 1) / extra_enemy_every_floors), max_extra_enemies)
+	for i in enemies_per_room + extra:
 		var scene: PackedScene = enemy_scenes[rng.randi_range(0, enemy_scenes.size() - 1)]
 		var enemy := scene.instantiate()
 		# Explicit names keep node paths identical on every peer; Godot's

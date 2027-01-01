@@ -2,8 +2,6 @@
 
 [ext_resource type="Script" uid="uid://dy57f84nxkixu" path="res://Scenes/UI/Menus/menu/menu.gd" id="1_0388y"]
 [ext_resource type="PackedScene" path="res://Scenes/World/dungeon_level/dungeon_level.tscn" id="2_ahaj4"]
-[ext_resource type="Texture2D" uid="uid://c5gmlulmkisg8" path="res://Assets/Sprites/Environment/LEGIC-Parallax-BG-Buildings.png" id="3_1r62v"]
-[ext_resource type="Texture2D" uid="uid://c3485xnf1k0y0" path="res://Assets/Sprites/Environment/LEGIC-Parallax-FG-Buildings.png" id="4_xk1pt"]
 [ext_resource type="PackedScene" uid="uid://cv2qsnsmj5tve" path="res://Scenes/UI/Menus/class_selection.tscn" id="5_3cyc0"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_m1pvk"]
@@ -43,7 +41,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("3_1r62v")
 expand_mode = 2
 stretch_mode = 4
 
@@ -54,7 +51,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("4_xk1pt")
 expand_mode = 2
 stretch_mode = 4
 

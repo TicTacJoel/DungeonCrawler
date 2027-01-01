@@ -49,6 +49,8 @@ var movement_speed: float = 80.0
 
 var target: Node2D
 var _target_memory: float = 0.0
+## Scales the boss' spell damage by its level (see MonsterData).
+var damage_multiplier: float = 1.0
 var target_list: Array = []
 
 var state: BossState = BossState.IDLE
@@ -81,6 +83,7 @@ func _apply_monster_data() -> void:
 	health = max_health
 	damage = monster_data.get_damage(level)
 	movement_speed = monster_data.get_movement_speed(level)
+	damage_multiplier = monster_data.get_damage_multiplier(level)
 	MonsterData.apply_detection_radius(self, monster_data.detection_radius)
 
 #------------------------------------------------------------------------------|

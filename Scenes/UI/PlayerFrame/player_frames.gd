@@ -40,6 +40,7 @@ func _on_player_added(player_id: int):
 	var frame = _create_player_frame(player_info)
 	add_child(frame)
 	player_frames[player_id] = frame
+	_keep_local_on_top()
 	print("PartyFrames: Created frame for player ", player_id)
 
 #------------------------------------------------------------------------------|
@@ -61,6 +62,7 @@ func _create_player_frame(player_info) -> PlayerFrame:
 	
 	var class_data = ClassData.get_class_by_type(player_info.class_type)
 	frame.setup(player_info.player_name, class_data)
+	frame.set_local(player_info.player_id == multiplayer.get_unique_id())
 	
 	return frame
 
@@ -82,3 +84,11 @@ func refresh_all_frames():
 		add_child(frame)
 		player_frames[player_info.player_id] = frame
 		print("PartyFrames: Created frame for player ", player_info.player_id)
+	_keep_local_on_top()
+
+#------------------------------------------------------------------------------|
+## Own frame first; everyone else keeps the lobby order below it.
+func _keep_local_on_top() -> void:
+	var local_frame = player_frames.get(multiplayer.get_unique_id())
+	if local_frame and not local_frame.is_queued_for_deletion():
+		move_child(local_frame, 0)

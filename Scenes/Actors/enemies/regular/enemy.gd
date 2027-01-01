@@ -31,6 +31,8 @@ var target: Node2D
 var target_list: Array = []
 var _target_memory: float = 0.0
 var _attack_cooldown: float = 0.0
+## Scales this enemy's spell damage by its level (see MonsterData).
+var damage_multiplier: float = 1.0
 var max_health: int = 10
 var is_dead: bool = false
 ## Server → clients position; clients interpolate toward it.
@@ -39,6 +41,7 @@ var sync_position: Vector2 = Vector2.INF
 #------------------------------------------------------------------------------|
 func _ready() -> void:
 	_apply_monster_data()
+	add_child(preload("res://Scripts/Actors/actor_health_bar.gd").new()) # only visible while hurt
 
 #------------------------------------------------------------------------------|
 func _apply_monster_data() -> void:
@@ -50,6 +53,7 @@ func _apply_monster_data() -> void:
 	damage = int(round(monster_data.get_damage(level)))
 	movement_speed = monster_data.get_movement_speed(level)
 	experience = monster_data.get_experience(level)
+	damage_multiplier = monster_data.get_damage_multiplier(level)
 	MonsterData.apply_detection_radius(self, monster_data.detection_radius)
 
 #------------------------------------------------------------------------------|

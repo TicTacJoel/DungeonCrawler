@@ -15,6 +15,10 @@ extends Node
 # Simple tracking - just IDs of connected players
 var connected_players: Array[int] = []
 
+## Dungeon floor of the current run: 1 on Start, +1 per descent, back to 1
+## after a wipe. Sent with start_game so every peer builds the same floor.
+var current_floor: int = 1
+
 ## Seconds the "Party wiped" message shows before everyone returns to the lobby.
 const WIPE_RETURN_DELAY := 3.0
 var _wipe_overlay: CanvasLayer
@@ -286,7 +290,7 @@ func _on_start_button_pressed():
 
 	await get_tree().create_timer(0.5).timeout
 
-	start_game.rpc()
+	start_game.rpc(1) # a new run starts on floor 1
 
 #------------------------------------------------------------------------------|
 @rpc("authority", "call_local")
@@ -300,6 +304,9 @@ func change_level(scene):
 	_clear_level()
 
 	var new_level = scene.instantiate()
+	# Before add_child: the generator rolls the dungeon in its _ready().
+	if "dungeon_level" in new_level:
+		new_level.dungeon_level = current_floor
 	level_container.add_child(new_level)
 	if new_level.has_signal("level_complete"):
 		new_level.level_complete.connect(_on_level_complete)
@@ -328,13 +335,14 @@ func _on_connection_failed():
 
 #------------------------------------------------------------------------------|
 @rpc("authority", "call_local", "reliable")
-func start_game():
+func start_game(floor_number: int):
+	current_floor = floor_number
 	ui.hide()
 	change_level(level_scene)
 
 #------------------------------------------------------------------------------|
 func _on_level_complete():
-	start_game.rpc()
+	start_game.rpc(current_floor + 1)
 
 #------------------------------------------------------------------------------|
 ## Server (level signal): everyone is down. Show the message, then lobby.
@@ -371,6 +379,7 @@ func show_party_wiped(title: String):
 ## can press Start again for a fresh dungeon.
 @rpc("authority", "call_local", "reliable")
 func return_to_lobby():
+	current_floor = 1
 	_free_wipe_overlay()
 	_clear_level()
 	ui.show()

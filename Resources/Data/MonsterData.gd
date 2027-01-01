@@ -54,6 +54,11 @@ func get_damage(level: int) -> float:
 	return base_damage * pow(damage_growth, maxi(level, 1) - 1)
 
 #------------------------------------------------------------------------------|
+## Scales the monster's spell damage (EffectDamage reads the caster's
+## damage_multiplier): 1.0 at level 1, damage_growth per level after that.
+func get_damage_multiplier(level: int) -> float:
+	return pow(damage_growth, maxi(level, 1) - 1)
+
 func get_experience(level: int) -> int:
 	return int(round(base_experience * pow(experience_growth, maxi(level, 1) - 1)))
 

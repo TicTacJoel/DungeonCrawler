@@ -4,6 +4,12 @@ extends Node2D
 @export var icon: Node2D
 @export var angle_offset = 90
 
+func _ready():
+	# Run after the player moved the camera and the camera applied its view this
+	# frame, otherwise the arrow uses last frame's screen rect and jitters
+	# while the local player moves.
+	process_priority = 100
+
 func _process(_delta):
 	# get screen size
 	var canvas_transform = get_canvas_transform()

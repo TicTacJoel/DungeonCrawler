@@ -12,6 +12,12 @@ func camera_shake(strength: float, duration: float) -> void:
 	shake_timer = max(shake_timer, duration)
 
 #------------------------------------------------------------------------------|
+func _ready() -> void:
+	# The player moves the camera in its _process (priority 0); update after it
+	# so the view isn't a frame behind. PlayerFinder runs after this (100).
+	process_priority = 50
+
+#------------------------------------------------------------------------------|
 func _process(delta: float) -> void:
 	if shake_timer <= 0.0:
 		offset = Vector2.ZERO

@@ -46,7 +46,8 @@ Non-autoload globals: `Constants` (`Scripts/Utils/contants.gd` — scene/skin/ic
 | `Scenes/Actors/enemies/boss/boss.gd` | CharacterBody2D (`Boss`) | State machine (chase → telegraph → attack → recover), health bar, drops loot box |
 | `Scenes/Attacks/projectile.gd` / `spell_area.gd` | Area2D | Runtime nodes created by spell deliveries |
 | `Scenes/UI/SpellBar/spell_bar.gd` / `spell_button.gd` | HBoxContainer / Button | Spell buttons, hotkeys (spell_1–4), cooldown clock |
-| `Scenes/UI/PlayerFrame/player_frames.gd` / `player_frame.gd` | VBoxContainer / PanelContainer | Party health bars driven by PlayerManager signals |
+| `Scenes/UI/PlayerFrame/player_frames.gd` / `player_frame.gd` / `pixel_health_bar.gd` | VBoxContainer / PanelContainer / Control | Party frames (class-colored pixel panel, drawn health bar with damage chip + value text) driven by PlayerManager |
+| `Scripts/Actors/actor_health_bar.gd` | Node2D (`ActorHealthBar`) | Enemy health bar above the Hurtbox, only visible while hurt; added in `Enemy._ready()` (boss keeps its own big bar) |
 
 ### Spell System (`Scripts/Spells/`)
 `SpellData` (`.tres` in `Resources/Spells/Definitions/`) is composed of:
@@ -57,7 +58,7 @@ Non-autoload globals: `Constants` (`Scripts/Utils/contants.gd` — scene/skin/ic
 - **Status** (`Status/`): `EffectStatus` applies a `StatusEffect` (`StatusDamageOverTime` → `StatusPoison` / `StatusBurn`, `StatusChill` slow, `StatusStealth`) to the target's `StatusHolder` child (created on demand). The holder owns the sprite's `self_modulate` (product of all `get_tint()`), and movement code multiplies speed by `StatusHolder.speed_multiplier()`. Statuses run on every peer; damage still counts only where `take_damage` is authoritative. Enemies/boss pick targets via `Perception.pick_target()` (line of sight through Environment, stealth ignored, 1s memory after losing sight). Casting a spell with `SpellData.breaks_stealth` ends stealth and gets the ambush multiplier (`player.gd rpc_cast_spell`)
 - **Cosmetics** (`SpellCosmetics.gd`): one `color` tints everything; cast / travel / impact `SpellFXSheet`s (`Resources/Spells/FX/`), cast/impact SFX, impact sparks, `show_area` (splash-range flash via `SpellAreaFlash`)
 
-**Spell art pipeline**: `tools/spell_fx_gen/generate_spell_assets.py` (pure-stdlib Python) generates FX sheets (`Assets/Sprites/Spells/FX/`, grayscale), icons (`Assets/Sprites/Spells/Icons/`, 32×32 baked color, shown 2× on the spell bar) and SFX (`Assets/Audio/SFX/Spells/`). FX sheets use only 5 gray levels; `Scenes/Attacks/spell_fx.gdshader` maps them to a ramp built from the spell color (`SpellFX.material_for()` caches one material per color). Edit the script and re-run to change art.
+**Spell art pipeline**: `tools/spell_fx_gen/generate_spell_assets.py` (pure-stdlib Python) generates FX sheets (`Assets/Sprites/Spells/FX/`, grayscale), icons (`Assets/Sprites/Spells/Icons/`, 32×32 baked color, shown 1× on the 32×32 spell slots) and SFX (`Assets/Audio/SFX/Spells/`). FX sheets use only 5 gray levels; `Scenes/Attacks/spell_fx.gdshader` maps them to a ramp built from the spell color (`SpellFX.material_for()` caches one material per color). Edit the script and re-run to change art.
 
 `SpellResolver.resolve_at()` runs shape → effects → impact cosmetics and is shared by all deliveries. Enemies and bosses use the same pipeline.
 
@@ -78,7 +79,9 @@ Non-autoload globals: `Constants` (`Scripts/Utils/contants.gd` — scene/skin/ic
 2. Random walk on a grid (with backtracking) → entrance, `general_room_count` general rooms, exit. The room before the exit becomes the BOSS room.
 3. Rooms are placed `room_spacing` apart; `open_side()` carves a `door_width` doorway and `_build_corridor()` adds floor + side walls between rooms.
 4. Enemies (`enemy_scenes`, `enemies_per_room`, `dungeon_level`) spread over each room's `EnemySpawnPoints`; boss at boss room center. Spawned nodes get explicit names (`Enemy_N`, `Boss`) so node paths match across peers.
-5. Entrance `PlayerSpawnPoints` are handed to `PlayerSpawner`; exit `StairsArea.stairs_activated` → `level_complete` → menu starts a fresh dungeon.
+5. Entrance `PlayerSpawnPoints` are handed to `PlayerSpawner`; exit `StairsArea.stairs_activated` → `level_complete` → menu starts a fresh dungeon one floor deeper.
+
+**Floors**: `menu.gd current_floor` (1 on Start, +1 per descent, reset after a wipe) is sent with `start_game(floor)` and set on the level's `dungeon_level` before `add_child`; `level.gd _enter_tree` hands it to the generator before it generates. Enemy/boss `level` = floor → HP (`health_growth`) and spell damage (`damage_multiplier` from `damage_growth`) scale, boss attacks unlock by `min_level`, and rooms get +1 enemy every `extra_enemy_every_floors` floors (max `max_extra_enemies`). The level shows a "Floor N" banner and corner label.
 
 Room scenes (`Scenes/World/Rooms/room_entrance|general|exit.tscn`) are 320×192 blockouts: `Floor` ColorRect, collision-only `Walls/North|South|East|West`, spawn point containers.
 
@@ -139,7 +142,6 @@ main_menu.tscn → menu.tscn (lobby) → dungeon_level.tscn
 - Druid and Necromancer use Mage's spells as placeholders
 - Enemies are not spawned via MultiplayerSpawner, so late joiners mid-level are not supported
 - Room art is placeholder blockout (flat ColorRect floor, invisible walls); dungeon level has no lighting yet
-- `dungeon_level` does not increase when descending — every new dungeon is level 1
 - `spawn_loot_box` is emitted by the boss but nothing listens yet
 - No stat progression / XP system yet (enemies have `experience` but nothing consumes it)
 - `backstab.tres` (melee) is not in any class kit; projectiles fired from stealth don't get the ambush bonus

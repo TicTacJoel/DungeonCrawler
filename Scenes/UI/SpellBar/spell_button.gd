@@ -23,7 +23,8 @@ func _ready() -> void:
 	if not hotkey_label:
 		hotkey_label = Label.new()
 		hotkey_label.name = "HotKeyLabel"
-		hotkey_label.position = Vector2(4, 2)
+		hotkey_label.position = Vector2(2, -1)
+		hotkey_label.add_theme_font_size_override("font_size", 8)
 		hotkey_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		hotkey_label.add_theme_constant_override("outline_size", 2)
 		add_child(hotkey_label)
@@ -33,7 +34,7 @@ func _ready() -> void:
 		spell_icon = TextureRect.new()
 		spell_icon.name = "Icon"
 		spell_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
-		# 32x32 pixel-art icons shown at exactly 2x on the 64x64 button.
+		# 32x32 pixel-art icons shown at 1x on the 32x32 button.
 		spell_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		spell_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		spell_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -45,7 +46,7 @@ func _ready() -> void:
 		cooldown_label.set_anchors_preset(Control.PRESET_CENTER)
 		cooldown_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		cooldown_label.add_theme_constant_override("outline_size", 3)
-		cooldown_label.add_theme_font_size_override("font_size", 20)
+		cooldown_label.add_theme_font_size_override("font_size", 10)
 		cooldown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cooldown_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		add_child(cooldown_label)
@@ -58,7 +59,7 @@ func setup(spell: SpellData, hotkey: int):
 	spell_index = hotkey - 1
 	
 	# Set button properties
-	custom_minimum_size = Vector2(64, 64)
+	custom_minimum_size = Vector2(32, 32)
 	
 	# Wait for _ready if children aren't available yet
 	if not hotkey_label or not is_node_ready():
